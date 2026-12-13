@@ -1,20 +1,87 @@
 import { createServer } from 'node:http';
 import { createSchema, createYoga } from 'graphql-yoga';
+import type { AuthResponse, LoginInput, RegisterInput, UserResponse } from './auth.js';
+import { backendRequest } from './rest.js';
 
-const schema = createSchema({
+type GraphQLContext = {
+  authorization?: string;
+};
+
+const schema = createSchema<GraphQLContext>({
   typeDefs: /* GraphQL */ `
+    type AuthPayload {
+      accessToken: String!
+      tokenType: String!
+      expiresIn: Int!
+    }
+
+    type User {
+      id: ID!
+      email: String!
+      fullName: String!
+      role: String!
+      createdAt: String!
+    }
+
+    input RegisterInput {
+      email: String!
+      password: String!
+      fullName: String!
+    }
+
+    input LoginInput {
+      email: String!
+      password: String!
+    }
+
     type Query {
       health: String!
+      me: User
+    }
+
+    type Mutation {
+      register(input: RegisterInput!): User!
+      login(input: LoginInput!): AuthPayload!
     }
   `,
   resolvers: {
     Query: {
       health: () => 'ok',
+      me: (_root, _args, context) => {
+        if (!context.authorization) return null;
+        return backendRequest<UserResponse>('/api/users/me', {
+          headers: { Authorization: context.authorization },
+        });
+      },
+    },
+    Mutation: {
+      register: (_root, args: { input: RegisterInput }) =>
+        backendRequest<UserResponse>('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify(args.input),
+        }),
+      login: (_root, args: { input: LoginInput }) =>
+        backendRequest<AuthResponse>('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify(args.input),
+        }),
     },
   },
 });
 
-const yoga = createYoga({ schema, graphqlEndpoint: '/graphql' });
+const allowedOrigin = process.env.BFF_ALLOWED_ORIGIN ?? 'http://localhost:5173';
+
+const yoga = createYoga<GraphQLContext>({
+  schema,
+  graphqlEndpoint: '/graphql',
+  context: ({ request }) => ({ authorization: request.headers.get('authorization') ?? undefined }),
+  maskedErrors: true,
+  cors: {
+    origin: [allowedOrigin],
+    methods: ['POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  },
+});
 
 const server = createServer(yoga);
 const port = Number(process.env.PORT ?? 4000);

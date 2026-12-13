@@ -7,8 +7,9 @@ React and TypeScript frontend with a GraphQL BFF for the separate
 
 ## Packages
 
-- `apps/web`: Vite + React SPA
+- `apps/web`: Vite + React SPA (React Router, urql with generated typed documents, React Hook Form + Zod)
 - `apps/bff`: GraphQL BFF (GraphQL Yoga) that talks to booking-api REST; see [docs/bff.md](docs/bff.md)
+- `packages/graphql`: the GraphQL schema generated from the BFF, used by the web codegen
 
 ## Development
 
@@ -24,7 +25,9 @@ React and TypeScript frontend with a GraphQL BFF for the separate
 
    SPA: http://localhost:5173 · GraphiQL: http://localhost:4000/graphql
 
-Optional BFF settings: copy `apps/bff/.env.example` to `apps/bff/.env`.
+Optional settings: copy `apps/bff/.env.example` to `apps/bff/.env` and `apps/web/.env.example`
+to `apps/web/.env.local`. In development Vite proxies `/graphql` to the BFF, so the session
+cookie stays first-party.
 
 The session is an httpOnly cookie set by the BFF; the browser never sees the JWT
 ([ADR 0001](docs/adr/0001-session-cookie.md)).

@@ -24,16 +24,17 @@
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/schema-ast": "^7.0.0",
     "@graphql-codegen/typescript": "^7.0.1",
     "@graphql-codegen/typescript-resolvers": "^7.0.1",
     "@types/node": "^24.10.4",
     "@types/supertest": "^7.2.1",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "openapi-typescript": "^7.13.0",
     "pino-pretty": "^13.2.0",
     "supertest": "^7.3.2",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
-    "vitest": "^4.0.16"
+    "vitest": "^5.1.2"
   }
 }

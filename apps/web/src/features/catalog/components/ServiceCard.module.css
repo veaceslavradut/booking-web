@@ -1,0 +1,39 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.name {
+  font-size: 1.125rem;
+}
+
+.description {
+  flex: 1;
+  color: var(--color-text-muted);
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.meta dd {
+  margin: 0;
+}
+
+.price {
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+}

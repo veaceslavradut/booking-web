@@ -34,6 +34,27 @@ export type DayOfWeek =
   | 'TUESDAY'
   | 'WEDNESDAY';
 
+/**
+ * Values of extensions.code on errors returned by this API. Not used as a field type; it
+ * documents the contract so clients can generate a type for it.
+ */
+export type ErrorCode =
+  /** booking-api is unreachable or timed out. Retrying later may help. */
+  | 'BACKEND_UNAVAILABLE'
+  /** Invalid input. extensions.fieldErrors maps field names to messages when available. */
+  | 'BAD_USER_INPUT'
+  /** The operation conflicts with the current state, e.g. a slot that was just taken. */
+  | 'CONFLICT'
+  /** The signed-in user's role may not perform this operation. */
+  | 'FORBIDDEN'
+  | 'INTERNAL_SERVER_ERROR'
+  | 'NOT_FOUND'
+  /** register created the account, but signing in afterwards failed. Ask the user to sign in. */
+  | 'SIGN_IN_REQUIRED'
+  | 'TOO_MANY_REQUESTS'
+  /** Wrong credentials, or the session is missing or expired. */
+  | 'UNAUTHENTICATED';
+
 export type LoginInput = {
   email: Scalars['String']['input'];
   password: Scalars['String']['input'];
@@ -313,6 +334,7 @@ export type ResolversTypes = {
   DateTime: ResolverTypeWrapper<Scalars['DateTime']['output']>;
   DayOfWeek: DayOfWeek;
   Decimal: ResolverTypeWrapper<Scalars['Decimal']['output']>;
+  ErrorCode: ErrorCode;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   LocalTime: ResolverTypeWrapper<Scalars['LocalTime']['output']>;

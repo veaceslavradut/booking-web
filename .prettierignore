@@ -4,3 +4,5 @@ coverage
 package-lock.json
 **/generated/**
 *.tsbuildinfo
+apps/web/src/gql
+packages/graphql/schema.graphql

@@ -1,0 +1,8 @@
+.page {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.page h1 {
+  font-size: 1.75rem;
+}

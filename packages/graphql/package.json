@@ -1,0 +1,8 @@
+{
+  "name": "@booking-web/graphql",
+  "private": true,
+  "description": "GraphQL schema (SDL) shared by the BFF, the web app and mocks. Generated from apps/bff/src/schema/typeDefs.ts; do not edit by hand.",
+  "exports": {
+    "./schema.graphql": "./schema.graphql"
+  }
+}

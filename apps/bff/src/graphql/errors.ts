@@ -4,17 +4,9 @@ import { BookingApiError } from '../clients/bookingApi/errors.js';
 import type { Logger } from '../logger.js';
 import { InvalidInputError, SignInRequiredError } from '../services/errors.js';
 
-/** Values of `extensions.code` the web app can rely on. */
-export type ErrorCode =
-  | 'BAD_USER_INPUT'
-  | 'SIGN_IN_REQUIRED'
-  | 'UNAUTHENTICATED'
-  | 'FORBIDDEN'
-  | 'NOT_FOUND'
-  | 'CONFLICT'
-  | 'TOO_MANY_REQUESTS'
-  | 'BACKEND_UNAVAILABLE'
-  | 'INTERNAL_SERVER_ERROR';
+import type { ErrorCode } from '../schema/generated/resolvers-types.js';
+
+export type { ErrorCode };
 
 export interface PublicError {
   code: ErrorCode;

@@ -1,0 +1,30 @@
+.alert {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.error {
+  background: var(--color-danger-soft);
+  border-color: #fecaca;
+  color: var(--color-danger);
+}
+
+.info {
+  background: var(--color-info-soft);
+  border-color: #bae6fd;
+  color: var(--color-info);
+}
+
+.success {
+  background: var(--color-success-soft);
+  border-color: #bbf7d0;
+  color: var(--color-success);
+}

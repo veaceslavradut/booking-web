@@ -8,7 +8,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', '**/generated/**', '.husky/**'],
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      '**/generated/**',
+      'apps/web/src/gql/**',
+      '.husky/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

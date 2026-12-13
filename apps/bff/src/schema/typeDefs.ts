@@ -14,6 +14,28 @@ export const typeDefs = /* GraphQL */ `
   """
   scalar LocalTime
 
+  """
+  Values of extensions.code on errors returned by this API. Not used as a field type; it
+  documents the contract so clients can generate a type for it.
+  """
+  enum ErrorCode {
+    "Invalid input. extensions.fieldErrors maps field names to messages when available."
+    BAD_USER_INPUT
+    "register created the account, but signing in afterwards failed. Ask the user to sign in."
+    SIGN_IN_REQUIRED
+    "Wrong credentials, or the session is missing or expired."
+    UNAUTHENTICATED
+    "The signed-in user's role may not perform this operation."
+    FORBIDDEN
+    NOT_FOUND
+    "The operation conflicts with the current state, e.g. a slot that was just taken."
+    CONFLICT
+    TOO_MANY_REQUESTS
+    "booking-api is unreachable or timed out. Retrying later may help."
+    BACKEND_UNAVAILABLE
+    INTERNAL_SERVER_ERROR
+  }
+
   enum Role {
     ADMIN
     STAFF

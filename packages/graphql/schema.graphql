@@ -1,0 +1,186 @@
+input CreateStaffInput {
+  email: String!
+  fullName: String!
+  password: String!
+  serviceIds: [ID!]!
+}
+
+"""ISO-8601 instant in UTC, e.g. "2026-12-13T14:25:04Z"."""
+scalar DateTime
+
+enum DayOfWeek {
+  FRIDAY
+  MONDAY
+  SATURDAY
+  SUNDAY
+  THURSDAY
+  TUESDAY
+  WEDNESDAY
+}
+
+"""
+Money amount as a string with two fraction digits, e.g. "30.00". Never a float.
+"""
+scalar Decimal
+
+"""
+Values of extensions.code on errors returned by this API. Not used as a field type; it
+documents the contract so clients can generate a type for it.
+"""
+enum ErrorCode {
+  """booking-api is unreachable or timed out. Retrying later may help."""
+  BACKEND_UNAVAILABLE
+
+  """
+  Invalid input. extensions.fieldErrors maps field names to messages when available.
+  """
+  BAD_USER_INPUT
+
+  """
+  The operation conflicts with the current state, e.g. a slot that was just taken.
+  """
+  CONFLICT
+
+  """The signed-in user's role may not perform this operation."""
+  FORBIDDEN
+  INTERNAL_SERVER_ERROR
+  NOT_FOUND
+
+  """
+  register created the account, but signing in afterwards failed. Ask the user to sign in.
+  """
+  SIGN_IN_REQUIRED
+  TOO_MANY_REQUESTS
+
+  """Wrong credentials, or the session is missing or expired."""
+  UNAUTHENTICATED
+}
+
+"""Wall-clock time in 24-hour "HH:mm" format, e.g. "09:30"."""
+scalar LocalTime
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Mutation {
+  createService(input: ServiceInput!): Service!
+  createStaff(input: CreateStaffInput!): Staff!
+  deactivateService(id: ID!): Boolean!
+  deactivateStaff(id: ID!): Boolean!
+
+  """Signs in and sets the httpOnly session cookie."""
+  login(input: LoginInput!): User!
+
+  """Clears the session cookie. Always succeeds."""
+  logout: Boolean!
+
+  """Creates a CUSTOMER account and signs it in (sets the session cookie)."""
+  register(input: RegisterInput!): User!
+
+  """Replaces the whole weekly schedule of a staff member."""
+  replaceWorkingHours(days: [WorkingHoursInput!]!, staffId: ID!): Staff!
+  updateService(id: ID!, input: ServiceInput!): Service!
+  updateStaff(id: ID!, input: UpdateStaffInput!): Staff!
+}
+
+type PageInfo {
+  """Zero-based page index."""
+  page: Int!
+  size: Int!
+  totalElements: Int!
+  totalPages: Int!
+}
+
+type Query {
+  """The signed-in user, or null for guests and expired sessions."""
+  me: User
+  service(id: ID!): Service
+
+  """Bookable services. includeInactive requires ADMIN."""
+  services(includeInactive: Boolean! = false, page: Int! = 0, size: Int! = 20): ServicePage!
+
+  """Staff members. includeInactive requires ADMIN."""
+  staff(includeInactive: Boolean! = false, page: Int! = 0, size: Int! = 20): StaffPage!
+  staffMember(id: ID!): Staff
+}
+
+input RegisterInput {
+  email: String!
+  fullName: String!
+  password: String!
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+  STAFF
+}
+
+type Service {
+  active: Boolean!
+  description: String
+  durationMinutes: Int!
+  id: ID!
+  name: String!
+  price: Decimal!
+}
+
+input ServiceInput {
+  active: Boolean
+  description: String
+  durationMinutes: Int!
+  name: String!
+  price: Decimal!
+}
+
+type ServicePage {
+  items: [Service!]!
+  pageInfo: PageInfo!
+}
+
+type ServiceSummary {
+  durationMinutes: Int!
+  id: ID!
+  name: String!
+}
+
+type Staff {
+  active: Boolean!
+  fullName: String!
+  id: ID!
+  services: [ServiceSummary!]!
+  workingHours: [WorkingHours!]!
+}
+
+type StaffPage {
+  items: [Staff!]!
+  pageInfo: PageInfo!
+}
+
+input UpdateStaffInput {
+  active: Boolean!
+  fullName: String!
+  serviceIds: [ID!]!
+}
+
+type User {
+  createdAt: DateTime!
+  email: String!
+  fullName: String!
+  id: ID!
+  role: Role!
+}
+
+type WorkingHours {
+  dayOfWeek: DayOfWeek!
+  endTime: LocalTime!
+  startTime: LocalTime!
+}
+
+input WorkingHoursInput {
+  dayOfWeek: DayOfWeek!
+  endTime: LocalTime!
+  startTime: LocalTime!
+}

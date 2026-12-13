@@ -62,3 +62,8 @@ rightmost `X-Forwarded-For` entry (the one the proxy appended), not the client-s
 3. **Validation runs before authorization** on some endpoints: a CUSTOMER posting an empty body
    to `POST /api/services` gets 400 with field errors instead of 403. Minor, but it reveals the
    request shape to callers without permission.
+4. **Password length differs between register and login.** `RegisterRequest.password` has
+   `minLength: 8` and no upper bound, while `LoginRequest.password` has `maxLength: 72` (the
+   BCrypt input limit). A user could register with a longer password and then never sign in. The
+   web app limits both forms to 72 characters; the backend should add `@Size(max = 72)` to the
+   register DTO as well.

@@ -18,7 +18,7 @@ jobs:
       - name: Generated code is up to date
         run: |
           npm run generate
-          git diff --exit-code -- apps/bff/src/clients/generated apps/bff/src/schema/generated
+          git diff --exit-code -- apps/bff/src/clients/generated apps/bff/src/schema/generated packages/graphql apps/web/src/gql
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck

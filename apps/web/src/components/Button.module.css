@@ -67,3 +67,12 @@
   border-color: var(--color-accent);
   color: var(--color-accent);
 }
+
+.danger {
+  background: var(--color-danger);
+  color: #ffffff;
+}
+
+.danger:not(:disabled):hover {
+  background: #991b1b;
+}

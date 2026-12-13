@@ -6,8 +6,10 @@ import {
   BookingCalendarQuery,
   BookingQuery,
   BookingStaffQuery,
+  CancelBookingMutation,
   CompleteFakePaymentMutation,
   CreateBookingMutation,
+  MyBookingsQuery,
   StartCheckoutMutation,
 } from '../features/booking/api';
 import { ServicesQuery } from '../features/catalog/api';
@@ -237,6 +239,27 @@ const bookingHandlers = [
   api.query(BookingQuery, ({ variables }) =>
     HttpResponse.json({ data: { booking: mockBookings.byId.get(variables.id) ?? null } }),
   ),
+  api.query(MyBookingsQuery, () => {
+    const items = [...mockBookings.byId.values()].sort(
+      (a, b) => Date.parse(b.start) - Date.parse(a.start),
+    );
+    return HttpResponse.json({
+      data: { myBookings: { items, pageInfo: { totalElements: items.length } } },
+    });
+  }),
+  api.mutation(CancelBookingMutation, ({ variables }) => {
+    const booking = mockBookings.byId.get(variables.id);
+    if (!booking) return graphqlError('NOT_FOUND', 'Booking not found');
+    if (booking.status !== 'PENDING_PAYMENT' && booking.status !== 'CONFIRMED') {
+      return graphqlError('CONFLICT', `A ${booking.status} booking cannot be cancelled`);
+    }
+    if (Date.parse(booking.start) <= Date.now()) {
+      return graphqlError('CONFLICT', 'The booking has already started and cannot be cancelled');
+    }
+    const cancelled = { ...booking, status: 'CANCELLED' as const, paymentDeadline: null };
+    mockBookings.byId.set(cancelled.id, cancelled);
+    return HttpResponse.json({ data: { cancelBooking: cancelled } });
+  }),
   api.mutation(StartCheckoutMutation, ({ variables }) => {
     const booking = mockBookings.byId.get(variables.bookingId);
     if (!booking) return graphqlError('NOT_FOUND', 'Booking not found');

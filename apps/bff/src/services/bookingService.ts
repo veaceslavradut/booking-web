@@ -8,7 +8,7 @@ import {
   type BusinessZoneCache,
 } from './businessCalendar.js';
 import { InvalidInputError } from './errors.js';
-import { parseId, toBooking, toCheckout } from './mappers.js';
+import { parseId, toBooking, toCheckout, toPage, validatePaging } from './mappers.js';
 import type {
   AvailabilityArgs,
   AvailabilityModel,
@@ -16,6 +16,7 @@ import type {
   BookingModel,
   CheckoutModel,
   CreateBookingInputModel,
+  PageModel,
   SlotModel,
 } from './models.js';
 
@@ -26,6 +27,10 @@ export interface BookingService {
   availability(args: AvailabilityArgs): Promise<AvailabilityModel>;
   createBooking(input: CreateBookingInputModel): Promise<BookingModel>;
   getBooking(id: string): Promise<BookingModel | null>;
+  /** The signed-in customer's bookings, newest appointment first. */
+  myBookings(args: { page: number; size: number }): Promise<PageModel<BookingModel>>;
+  /** Cancels a booking that has not started; a paid booking is refunded in full. */
+  cancelBooking(id: string): Promise<BookingModel>;
   startCheckout(bookingId: string): Promise<CheckoutModel>;
   /** Pays a booking through the fake provider (demo backends without Stripe keys). */
   completeFakePayment(bookingId: string): Promise<BookingModel>;
@@ -212,6 +217,15 @@ export function createBookingService(
       const bookingId = parseId(id);
       const dto = await nullIfNotFound(() => api.getBooking(bookingId));
       return dto ? toBooking(dto) : null;
+    },
+
+    async myBookings({ page, size }) {
+      validatePaging(page, size);
+      return toPage(await api.listMyBookings({ page, size }), toBooking);
+    },
+
+    async cancelBooking(id) {
+      return toBooking(await api.cancelBooking(parseId(id)));
     },
 
     async startCheckout(bookingId) {

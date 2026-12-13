@@ -80,12 +80,16 @@ describe('createBookingApi', () => {
     await api.getBooking(7);
     await api.startCheckout(7);
     await api.completeFakeCheckout('fake_cs_1');
+    await api.listMyBookings({ page: 1, size: 10 });
+    await api.cancelBooking(7);
 
     expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
       'POST http://api.test/api/bookings',
       'GET http://api.test/api/bookings/7',
       'POST http://api.test/api/bookings/7/payment',
       'POST http://api.test/api/payments/fake/fake_cs_1/complete',
+      'GET http://api.test/api/bookings/me?page=1&size=10&sort=startAt%2CDESC',
+      'POST http://api.test/api/bookings/7/cancel',
     ]);
   });
 

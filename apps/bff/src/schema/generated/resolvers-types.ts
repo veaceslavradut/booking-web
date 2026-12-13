@@ -59,6 +59,12 @@ export type BookingCalendar = {
   today: Scalars['LocalDate']['output'];
 };
 
+export type BookingPage = {
+  __typename?: 'BookingPage';
+  items: Array<Booking>;
+  pageInfo: PageInfo;
+};
+
 export type BookingServiceRef = {
   __typename?: 'BookingServiceRef';
   id: Scalars['ID']['output'];
@@ -141,6 +147,11 @@ export type LoginInput = {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  /**
+   * Cancels a booking that has not started yet (its CUSTOMER or an ADMIN). A paid booking is
+   * refunded in full; an unpaid one releases its slot. CONFLICT if it cannot be cancelled.
+   */
+  cancelBooking: Booking;
   /** Pays an unpaid booking with the FAKE provider and returns the updated booking (CUSTOMER). */
   completeFakePayment: Booking;
   /** Books a slot (CUSTOMER). The booking starts as PENDING_PAYMENT and holds the slot. */
@@ -161,6 +172,11 @@ export type Mutation = {
   startCheckout: Checkout;
   updateService: Service;
   updateStaff: Staff;
+};
+
+
+export type MutationCancelBookingArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -260,6 +276,8 @@ export type Query = {
   bookingCalendar: BookingCalendar;
   /** The signed-in user, or null for guests and expired sessions. */
   me?: Maybe<User>;
+  /** The signed-in customer's bookings, newest appointment first (CUSTOMER). */
+  myBookings: BookingPage;
   service?: Maybe<Service>;
   /** Bookable services. includeInactive requires ADMIN. */
   services: ServicePage;
@@ -279,6 +297,12 @@ export type QueryAvailabilityArgs = {
 
 export type QueryBookingArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryMyBookingsArgs = {
+  page?: Scalars['Int']['input'];
+  size?: Scalars['Int']['input'];
 };
 
 
@@ -481,6 +505,7 @@ export type ResolversTypes = {
   Availability: ResolverTypeWrapper<Availability>;
   Booking: ResolverTypeWrapper<Booking>;
   BookingCalendar: ResolverTypeWrapper<BookingCalendar>;
+  BookingPage: ResolverTypeWrapper<BookingPage>;
   BookingServiceRef: ResolverTypeWrapper<BookingServiceRef>;
   BookingStatus: BookingStatus;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
@@ -524,6 +549,7 @@ export type ResolversParentTypes = {
   Availability: Availability;
   Booking: Booking;
   BookingCalendar: BookingCalendar;
+  BookingPage: BookingPage;
   BookingServiceRef: BookingServiceRef;
   Boolean: Scalars['Boolean']['output'];
   Checkout: Checkout;
@@ -583,6 +609,11 @@ export type BookingCalendarResolvers<ContextType = GraphQLContext, ParentType ex
   today?: Resolver<ResolversTypes['LocalDate'], ParentType, ContextType>;
 };
 
+export type BookingPageResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['BookingPage'] = ResolversParentTypes['BookingPage']> = {
+  items?: Resolver<Array<ResolversTypes['Booking']>, ParentType, ContextType>;
+  pageInfo?: Resolver<ResolversTypes['PageInfo'], ParentType, ContextType>;
+};
+
 export type BookingServiceRefResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['BookingServiceRef'] = ResolversParentTypes['BookingServiceRef']> = {
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -620,6 +651,7 @@ export interface LocalTimeScalarConfig extends GraphQLScalarTypeConfig<Resolvers
 }
 
 export type MutationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
+  cancelBooking?: Resolver<ResolversTypes['Booking'], ParentType, ContextType, RequireFields<MutationCancelBookingArgs, 'id'>>;
   completeFakePayment?: Resolver<ResolversTypes['Booking'], ParentType, ContextType, RequireFields<MutationCompleteFakePaymentArgs, 'bookingId'>>;
   createBooking?: Resolver<ResolversTypes['Booking'], ParentType, ContextType, RequireFields<MutationCreateBookingArgs, 'input'>>;
   createService?: Resolver<ResolversTypes['Service'], ParentType, ContextType, RequireFields<MutationCreateServiceArgs, 'input'>>;
@@ -647,6 +679,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   booking?: Resolver<Maybe<ResolversTypes['Booking']>, ParentType, ContextType, RequireFields<QueryBookingArgs, 'id'>>;
   bookingCalendar?: Resolver<ResolversTypes['BookingCalendar'], ParentType, ContextType>;
   me?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  myBookings?: Resolver<ResolversTypes['BookingPage'], ParentType, ContextType, RequireFields<QueryMyBookingsArgs, 'page' | 'size'>>;
   service?: Resolver<Maybe<ResolversTypes['Service']>, ParentType, ContextType, RequireFields<QueryServiceArgs, 'id'>>;
   services?: Resolver<ResolversTypes['ServicePage'], ParentType, ContextType, RequireFields<QueryServicesArgs, 'includeInactive' | 'page' | 'size'>>;
   staff?: Resolver<ResolversTypes['StaffPage'], ParentType, ContextType, RequireFields<QueryStaffArgs, 'includeInactive' | 'page' | 'size'>>;
@@ -715,6 +748,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   Availability?: AvailabilityResolvers<ContextType>;
   Booking?: BookingResolvers<ContextType>;
   BookingCalendar?: BookingCalendarResolvers<ContextType>;
+  BookingPage?: BookingPageResolvers<ContextType>;
   BookingServiceRef?: BookingServiceRefResolvers<ContextType>;
   Checkout?: CheckoutResolvers<ContextType>;
   CustomerRef?: CustomerRefResolvers<ContextType>;

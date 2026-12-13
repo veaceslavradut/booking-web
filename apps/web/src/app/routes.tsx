@@ -4,6 +4,7 @@ import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { GuestOnly } from '../features/auth/routes/GuestOnly';
 import { RequireRole } from '../features/auth/routes/RequireRole';
 import { BookPage } from '../features/booking/pages/BookPage';
+import { MyBookingsPage } from '../features/booking/pages/MyBookingsPage';
 import { PaymentResultPage } from '../features/booking/pages/PaymentResultPage';
 import { PayPage } from '../features/booking/pages/PayPage';
 import { HomePage } from '../features/catalog/pages/HomePage';
@@ -31,11 +32,7 @@ export const routes: RouteObject[] = [
       {
         element: <RequireRole roles={['CUSTOMER']} />,
         children: [
-          {
-            path: 'bookings',
-            element: <ComingSoonPage title="My bookings" />,
-            handle: title('My bookings'),
-          },
+          { path: 'bookings', element: <MyBookingsPage />, handle: title('My bookings') },
           { path: 'bookings/:id/pay', element: <PayPage />, handle: title('Payment') },
           {
             path: 'payment/success',

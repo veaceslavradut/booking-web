@@ -20,6 +20,7 @@ export type AvailabilityDto = Schemas['AvailabilityResponse'];
 export type BookingDto = Schemas['BookingResponse'];
 export type CreateBookingDto = Schemas['CreateBookingRequest'];
 export type CheckoutDto = Schemas['CheckoutResponse'];
+export type BookingPageDto = Schemas['PageResponseBookingResponse'];
 
 export interface AvailabilityQuery {
   serviceId: number;
@@ -55,6 +56,9 @@ export interface BookingApi {
   getAvailability(query: AvailabilityQuery): Promise<AvailabilityDto>;
   createBooking(body: CreateBookingDto): Promise<BookingDto>;
   getBooking(id: number): Promise<BookingDto>;
+  /** The caller's bookings, newest appointment first. */
+  listMyBookings(query: { page: number; size: number }): Promise<BookingPageDto>;
+  cancelBooking(id: number): Promise<BookingDto>;
   /** Opens a checkout for the booking, or returns the one that is still open. */
   startCheckout(bookingId: number): Promise<CheckoutDto>;
   /** Fake provider only: simulates a successful payment of the checkout session. */
@@ -170,6 +174,15 @@ export function createBookingApi(options: BookingApiOptions): BookingApiFactory 
         createBooking: (body) => json(() => client.POST('/api/bookings', { ...init(), body })),
         getBooking: (id) =>
           json(() => client.GET('/api/bookings/{id}', { ...init(), ...byId(id) })),
+        listMyBookings: (query) =>
+          json(() =>
+            client.GET('/api/bookings/me', {
+              ...init(),
+              params: { query: { ...query, sort: ['startAt,DESC'] } },
+            }),
+          ),
+        cancelBooking: (id) =>
+          json(() => client.POST('/api/bookings/{id}/cancel', { ...init(), ...byId(id) })),
         startCheckout: (bookingId) =>
           json(() => client.POST('/api/bookings/{id}/payment', { ...init(), ...byId(bookingId) })),
         completeFakeCheckout: (sessionId) =>

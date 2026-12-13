@@ -138,6 +138,43 @@ describe('booking resolvers', () => {
     });
   });
 
+  it('lists my bookings and cancels one, mapping a late cancel to CONFLICT', async () => {
+    const listMyBookings = vi.fn(() =>
+      Promise.resolve({
+        content: [bookingDto()],
+        page: 0,
+        size: 50,
+        totalElements: 1,
+        totalPages: 1,
+      }),
+    );
+    const listed = await execute(
+      { listMyBookings },
+      `query { myBookings(size: 50) { items { id status } pageInfo { totalElements } } }`,
+    );
+    const cancelled = await execute(
+      {
+        cancelBooking: () =>
+          Promise.reject(
+            httpFailure(409, 'The booking has already started and cannot be cancelled'),
+          ),
+      },
+      `mutation { cancelBooking(id: "7") { id } }`,
+    );
+
+    expect(listed.data).toEqual({
+      myBookings: {
+        items: [{ id: '7', status: 'PENDING_PAYMENT' }],
+        pageInfo: { totalElements: 1 },
+      },
+    });
+    expect(listMyBookings).toHaveBeenCalledWith({ page: 0, size: 50 });
+    expect(cancelled.errors?.[0]).toMatchObject({
+      message: 'The booking has already started and cannot be cancelled',
+      extensions: { code: 'CONFLICT' },
+    });
+  });
+
   it('returns null for a booking that does not exist', async () => {
     const result = await execute(
       { getBooking: () => Promise.reject(httpFailure(404)) },

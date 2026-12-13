@@ -56,6 +56,12 @@ export type BookingCalendar = {
   today: Scalars['LocalDate']['output'];
 };
 
+export type BookingPage = {
+  __typename?: 'BookingPage';
+  items: Array<Booking>;
+  pageInfo: PageInfo;
+};
+
 export type BookingServiceRef = {
   __typename?: 'BookingServiceRef';
   id: Scalars['ID']['output'];
@@ -138,6 +144,11 @@ export type LoginInput = {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  /**
+   * Cancels a booking that has not started yet (its CUSTOMER or an ADMIN). A paid booking is
+   * refunded in full; an unpaid one releases its slot. CONFLICT if it cannot be cancelled.
+   */
+  cancelBooking: Booking;
   /** Pays an unpaid booking with the FAKE provider and returns the updated booking (CUSTOMER). */
   completeFakePayment: Booking;
   /** Books a slot (CUSTOMER). The booking starts as PENDING_PAYMENT and holds the slot. */
@@ -158,6 +169,11 @@ export type Mutation = {
   startCheckout: Checkout;
   updateService: Service;
   updateStaff: Staff;
+};
+
+
+export type MutationCancelBookingArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -257,6 +273,8 @@ export type Query = {
   bookingCalendar: BookingCalendar;
   /** The signed-in user, or null for guests and expired sessions. */
   me?: Maybe<User>;
+  /** The signed-in customer's bookings, newest appointment first (CUSTOMER). */
+  myBookings: BookingPage;
   service?: Maybe<Service>;
   /** Bookable services. includeInactive requires ADMIN. */
   services: ServicePage;
@@ -276,6 +294,12 @@ export type QueryAvailabilityArgs = {
 
 export type QueryBookingArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryMyBookingsArgs = {
+  page?: Scalars['Int']['input'];
+  size?: Scalars['Int']['input'];
 };
 
 

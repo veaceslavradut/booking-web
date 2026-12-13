@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
+    "@radix-ui/react-alert-dialog": "^1.2.4",
     "@urql/core": "^6.0.4",
     "date-fns": "^4.4.0",
     "react": "^19.2.3",

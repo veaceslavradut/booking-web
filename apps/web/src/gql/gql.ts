@@ -27,6 +27,8 @@ type Documents = {
     "\n  mutation CreateBooking($input: CreateBookingInput!) {\n    createBooking(input: $input) {\n      ...BookingFields\n    }\n  }\n": typeof types.CreateBookingDocument,
     "\n  mutation StartCheckout($bookingId: ID!) {\n    startCheckout(bookingId: $bookingId) {\n      bookingId\n      provider\n      status\n      amount\n      currency\n      checkoutUrl\n      expiresAt\n    }\n  }\n": typeof types.StartCheckoutDocument,
     "\n  mutation CompleteFakePayment($bookingId: ID!) {\n    completeFakePayment(bookingId: $bookingId) {\n      ...BookingFields\n    }\n  }\n": typeof types.CompleteFakePaymentDocument,
+    "\n  query MyBookings($size: Int! = 100) {\n    myBookings(size: $size) {\n      items {\n        ...BookingFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": typeof types.MyBookingsDocument,
+    "\n  mutation CancelBooking($id: ID!) {\n    cancelBooking(id: $id) {\n      ...BookingFields\n    }\n  }\n": typeof types.CancelBookingDocument,
     "\n  query Services($page: Int! = 0, $size: Int! = 50) {\n    services(page: $page, size: $size) {\n      items {\n        id\n        name\n        description\n        durationMinutes\n        price\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": typeof types.ServicesDocument,
 };
 const documents: Documents = {
@@ -43,6 +45,8 @@ const documents: Documents = {
     "\n  mutation CreateBooking($input: CreateBookingInput!) {\n    createBooking(input: $input) {\n      ...BookingFields\n    }\n  }\n": types.CreateBookingDocument,
     "\n  mutation StartCheckout($bookingId: ID!) {\n    startCheckout(bookingId: $bookingId) {\n      bookingId\n      provider\n      status\n      amount\n      currency\n      checkoutUrl\n      expiresAt\n    }\n  }\n": types.StartCheckoutDocument,
     "\n  mutation CompleteFakePayment($bookingId: ID!) {\n    completeFakePayment(bookingId: $bookingId) {\n      ...BookingFields\n    }\n  }\n": types.CompleteFakePaymentDocument,
+    "\n  query MyBookings($size: Int! = 100) {\n    myBookings(size: $size) {\n      items {\n        ...BookingFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": types.MyBookingsDocument,
+    "\n  mutation CancelBooking($id: ID!) {\n    cancelBooking(id: $id) {\n      ...BookingFields\n    }\n  }\n": types.CancelBookingDocument,
     "\n  query Services($page: Int! = 0, $size: Int! = 50) {\n    services(page: $page, size: $size) {\n      items {\n        id\n        name\n        description\n        durationMinutes\n        price\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": types.ServicesDocument,
 };
 
@@ -112,6 +116,14 @@ export function graphql(source: "\n  mutation StartCheckout($bookingId: ID!) {\n
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CompleteFakePayment($bookingId: ID!) {\n    completeFakePayment(bookingId: $bookingId) {\n      ...BookingFields\n    }\n  }\n"): (typeof documents)["\n  mutation CompleteFakePayment($bookingId: ID!) {\n    completeFakePayment(bookingId: $bookingId) {\n      ...BookingFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyBookings($size: Int! = 100) {\n    myBookings(size: $size) {\n      items {\n        ...BookingFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n"): (typeof documents)["\n  query MyBookings($size: Int! = 100) {\n    myBookings(size: $size) {\n      items {\n        ...BookingFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CancelBooking($id: ID!) {\n    cancelBooking(id: $id) {\n      ...BookingFields\n    }\n  }\n"): (typeof documents)["\n  mutation CancelBooking($id: ID!) {\n    cancelBooking(id: $id) {\n      ...BookingFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

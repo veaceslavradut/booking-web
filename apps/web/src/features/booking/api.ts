@@ -99,3 +99,24 @@ export const CompleteFakePaymentMutation = graphql(`
     }
   }
 `);
+
+export const MyBookingsQuery = graphql(`
+  query MyBookings($size: Int! = 100) {
+    myBookings(size: $size) {
+      items {
+        ...BookingFields
+      }
+      pageInfo {
+        totalElements
+      }
+    }
+  }
+`);
+
+export const CancelBookingMutation = graphql(`
+  mutation CancelBooking($id: ID!) {
+    cancelBooking(id: $id) {
+      ...BookingFields
+    }
+  }
+`);

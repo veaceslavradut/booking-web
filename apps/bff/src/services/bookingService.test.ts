@@ -314,6 +314,41 @@ describe('booking service', () => {
     expect(startCheckout).toHaveBeenCalledWith(7);
   });
 
+  it('lists my bookings newest first and validates paging', async () => {
+    const listMyBookings = vi.fn(() =>
+      Promise.resolve({ ...page([bookingDto({ id: 9 }), bookingDto({ id: 7 })]), size: 20 }),
+    );
+    const bookings = createBookingService(stubBookingApi({ listMyBookings }));
+
+    const result = await bookings.myBookings({ page: 0, size: 20 });
+
+    expect(listMyBookings).toHaveBeenCalledWith({ page: 0, size: 20 });
+    expect(result.items.map((item) => item.id)).toEqual(['9', '7']);
+    expect(result.pageInfo).toEqual({ page: 0, size: 20, totalElements: 2, totalPages: 1 });
+    await expect(bookings.myBookings({ page: 0, size: 500 })).rejects.toBeInstanceOf(
+      InvalidInputError,
+    );
+    await expect(bookings.myBookings({ page: -1, size: 20 })).rejects.toBeInstanceOf(
+      InvalidInputError,
+    );
+    await expect(bookings.myBookings({ page: -1, size: 20 })).rejects.toBeInstanceOf(
+      InvalidInputError,
+    );
+  });
+
+  it('cancels a booking and returns it', async () => {
+    const cancelBooking = vi.fn(() =>
+      Promise.resolve(
+        bookingDto({ status: 'CANCELLED', paymentDeadline: null as unknown as string }),
+      ),
+    );
+    const bookings = createBookingService(stubBookingApi({ cancelBooking }));
+
+    expect(await bookings.cancelBooking('7')).toMatchObject({ id: '7', status: 'CANCELLED' });
+    expect(cancelBooking).toHaveBeenCalledWith(7);
+    await expect(bookings.cancelBooking('x')).rejects.toBeInstanceOf(InvalidInputError);
+  });
+
   describe('completeFakePayment', () => {
     it('completes the open fake checkout and returns the updated booking', async () => {
       const completeFakeCheckout = vi.fn(() =>

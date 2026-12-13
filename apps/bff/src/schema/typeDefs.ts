@@ -201,6 +201,11 @@ export const typeDefs = /* GraphQL */ `
     totalPages: Int!
   }
 
+  type BookingPage {
+    items: [Booking!]!
+    pageInfo: PageInfo!
+  }
+
   type ServicePage {
     items: [Service!]!
     pageInfo: PageInfo!
@@ -265,6 +270,8 @@ export const typeDefs = /* GraphQL */ `
     availability(serviceId: ID!, staffId: ID, date: LocalDate!, timeZone: String): Availability!
     "The business calendar, for date pickers: availability dates are business days."
     bookingCalendar: BookingCalendar!
+    "The signed-in customer's bookings, newest appointment first (CUSTOMER)."
+    myBookings(page: Int! = 0, size: Int! = 20): BookingPage!
     "A booking of the signed-in customer (or any booking for ADMIN/STAFF); null if not found."
     booking(id: ID!): Booking
   }
@@ -286,6 +293,11 @@ export const typeDefs = /* GraphQL */ `
     replaceWorkingHours(staffId: ID!, days: [WorkingHoursInput!]!): Staff!
     "Books a slot (CUSTOMER). The booking starts as PENDING_PAYMENT and holds the slot."
     createBooking(input: CreateBookingInput!): Booking!
+    """
+    Cancels a booking that has not started yet (its CUSTOMER or an ADMIN). A paid booking is
+    refunded in full; an unpaid one releases its slot. CONFLICT if it cannot be cancelled.
+    """
+    cancelBooking(id: ID!): Booking!
     "Opens a checkout for an unpaid booking, or returns the one still open (CUSTOMER)."
     startCheckout(bookingId: ID!): Checkout!
     "Pays an unpaid booking with the FAKE provider and returns the updated booking (CUSTOMER)."

@@ -1,12 +1,18 @@
 # Backend integration notes
 
+## Live contract verification
+
+- Docker Compose is running the backend on `http://localhost:8080` using PostgreSQL host port `15432` because local Windows PostgreSQL already occupies `5432`.
+- The live `/v3/api-docs` document exposes 19 REST paths and was downloaded for contract inspection.
+- Demo profile data and no Stripe key: fake payment provider behavior is available locally; no credentials are required.
+
 ## Known gaps
 
-- The frontend repository did not exist when this note was created, so no frontend-specific CLAUDE.md or `.claude/agents` instructions were available.
-- The backend's `docs/backend-notes.md` does not exist in this checkout; this file is the frontend integration note and must not be confused with the backend repository document.
-- Docker Desktop was not running when inspected, so `/v3/api-docs` could not be queried against a live compose stack.
-- Stripe, Anthropic, and real email credentials are not needed for scaffold validation. Keep provider-specific behavior in environment configuration.
+- Backend `docs/backend-notes.md` does not exist in this checkout; this frontend note documents integration findings only.
+- Input record fields must remain aligned with live OpenAPI because GraphQL does not transform validation rules automatically.
+- Stripe webhook remains backend-only and must not be proxied by the BFF.
+- Assistant AI calls are optional and paid; local fallback behavior must be sufficient unless credentials are supplied by the owner.
 
 ## Contract source
 
-The controllers and DTO records under `booking-api/src/main/java/dev/radut/booking` were inspected directly. REST endpoint details and field shapes must be revalidated against `/v3/api-docs` when Docker is available.
+The live OpenAPI document and backend controllers/DTO records were inspected. The frontend should continue to treat REST Problem Details as the source of HTTP status/detail semantics.

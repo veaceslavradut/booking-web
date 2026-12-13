@@ -124,11 +124,22 @@ type Mutation {
 | `completeFakeCheckout` | `POST /api/payments/fake/{sessionId}/complete` |
 | `askAssistant` | `POST /api/assistant/book` |
 
+## Live OpenAPI verification
+
+The backend compose stack is running and `/v3/api-docs` exposes 19 paths. Verified response and input details include:
+
+- `AvailabilityResponse`: fields are `serviceId`, `staffId`, `date`, `businessTimeZone`, `timeZone`, `durationMinutes`, and `slots`; each slot uses `start` and `end`.
+- `BookingResponse`: REST fields are `start` and `end`, with payment deadline and creation timestamps.
+- `CheckoutResponse`: use `paymentId`, `bookingId`, `provider`, `status`, `amount`, `currency`, `checkoutUrl`, and `expiresAt`.
+- `WorkingHoursResponse/Request`: weekdays are enum values `MONDAY` through `SUNDAY`; schedule replacement sends `{ days: [...] }`.
+- `ServiceOfferingRequest`: `name`, `durationMinutes`, and `price` are required; `description` and `active` are optional.
+- `CreateStaffRequest`: requires `email`, `password`, `fullName`, and `serviceIds`; `UpdateStaffRequest` requires `fullName`, `active`, and `serviceIds`.
+- `AssistantRequest`: requires `message` and optionally `timeZone`; the response contains provider, interpretation, message, and suggestions.
+- Pagination returns `content`, `page`, `size`, `totalElements`, and `totalPages`.
+
 ## Backend/document gaps
 
 - `docs/backend-notes.md` is absent from the backend checkout.
-- The live `/v3/api-docs` document could not be queried because Docker Desktop was unavailable and its engine was not running.
-- Input record fields (`RegisterInput`, `ServiceInput`, staff, schedule, booking, and assistant types) must be generated or verified from the DTOs and live OpenAPI before implementation.
-- The exact assistant interpretation/suggestion response shape and exact payment/working-hours enum fields require live OpenAPI verification.
+- Live OpenAPI verification is complete, but future backend DTO changes must keep the GraphQL plan and BFF adapter synchronized.
 - The proposed GraphQL schema should preserve REST RFC 7807 errors and pass the backend JWT through the BFF rather than accepting credentials in GraphQL cookies.
 - Stripe webhook calls remain backend-only; the BFF should not expose or proxy the webhook. The fake checkout endpoint is demo-only.

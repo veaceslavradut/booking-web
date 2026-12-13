@@ -31,6 +31,8 @@ export interface BookingService {
   myBookings(args: { page: number; size: number }): Promise<PageModel<BookingModel>>;
   /** Cancels a booking that has not started; a paid booking is refunded in full. */
   cancelBooking(id: string): Promise<BookingModel>;
+  /** The signed-in staff member's live bookings, ordered by start. At most 31 days. */
+  staffSchedule(args: { from: string; to: string }): Promise<BookingModel[]>;
   startCheckout(bookingId: string): Promise<CheckoutModel>;
   /** Pays a booking through the fake provider (demo backends without Stripe keys). */
   completeFakePayment(bookingId: string): Promise<BookingModel>;
@@ -46,6 +48,9 @@ interface StaffRef {
 
 /** booking-api has no "staff by service" endpoint; one page of active staff covers a salon. */
 const STAFF_PAGE_SIZE = 100;
+/** booking-api's limit for GET /api/staff/me/bookings. */
+const MAX_SCHEDULE_DAYS = 31;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const FAKE_CHECKOUT_PATH = /\/api\/payments\/fake\/([^/?#]+)\/complete$/;
 
 /** The date itself is checked by the LocalDate scalar; booking-api checks the zone id. */
@@ -222,6 +227,17 @@ export function createBookingService(
     async myBookings({ page, size }) {
       validatePaging(page, size);
       return toPage(await api.listMyBookings({ page, size }), toBooking);
+    },
+
+    async staffSchedule({ from, to }) {
+      const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;
+      if (days < 0 || days >= MAX_SCHEDULE_DAYS) {
+        throw new InvalidInputError('Invalid schedule range', {
+          to: `must be on or after from, and the range at most ${MAX_SCHEDULE_DAYS} days`,
+        });
+      }
+      const bookings = await api.myStaffSchedule({ from, to });
+      return bookings.map(toBooking).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
     },
 
     async cancelBooking(id) {

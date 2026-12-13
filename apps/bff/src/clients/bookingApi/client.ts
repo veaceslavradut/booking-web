@@ -59,6 +59,8 @@ export interface BookingApi {
   /** The caller's bookings, newest appointment first. */
   listMyBookings(query: { page: number; size: number }): Promise<BookingPageDto>;
   cancelBooking(id: number): Promise<BookingDto>;
+  /** Live bookings of the staff member linked to the caller, business days from..to inclusive. */
+  myStaffSchedule(query: { from: string; to: string }): Promise<BookingDto[]>;
   /** Opens a checkout for the booking, or returns the one that is still open. */
   startCheckout(bookingId: number): Promise<CheckoutDto>;
   /** Fake provider only: simulates a successful payment of the checkout session. */
@@ -181,6 +183,8 @@ export function createBookingApi(options: BookingApiOptions): BookingApiFactory 
               params: { query: { ...query, sort: ['startAt,DESC'] } },
             }),
           ),
+        myStaffSchedule: (query) =>
+          json(() => client.GET('/api/staff/me/bookings', { ...init(), params: { query } })),
         cancelBooking: (id) =>
           json(() => client.POST('/api/bookings/{id}/cancel', { ...init(), ...byId(id) })),
         startCheckout: (bookingId) =>

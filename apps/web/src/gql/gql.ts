@@ -30,6 +30,7 @@ type Documents = {
     "\n  query MyBookings($size: Int! = 100) {\n    myBookings(size: $size) {\n      items {\n        ...BookingFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": typeof types.MyBookingsDocument,
     "\n  mutation CancelBooking($id: ID!) {\n    cancelBooking(id: $id) {\n      ...BookingFields\n    }\n  }\n": typeof types.CancelBookingDocument,
     "\n  query Services($page: Int! = 0, $size: Int! = 50) {\n    services(page: $page, size: $size) {\n      items {\n        id\n        name\n        description\n        durationMinutes\n        price\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": typeof types.ServicesDocument,
+    "\n  query StaffSchedule($from: LocalDate!, $to: LocalDate!) {\n    myStaffSchedule(from: $from, to: $to) {\n      id\n      status\n      start\n      end\n      service {\n        id\n        name\n      }\n      customer {\n        id\n        fullName\n      }\n    }\n  }\n": typeof types.StaffScheduleDocument,
 };
 const documents: Documents = {
     "\n  fragment SessionUser on User {\n    id\n    email\n    fullName\n    role\n  }\n": types.SessionUserFragmentDoc,
@@ -48,6 +49,7 @@ const documents: Documents = {
     "\n  query MyBookings($size: Int! = 100) {\n    myBookings(size: $size) {\n      items {\n        ...BookingFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": types.MyBookingsDocument,
     "\n  mutation CancelBooking($id: ID!) {\n    cancelBooking(id: $id) {\n      ...BookingFields\n    }\n  }\n": types.CancelBookingDocument,
     "\n  query Services($page: Int! = 0, $size: Int! = 50) {\n    services(page: $page, size: $size) {\n      items {\n        id\n        name\n        description\n        durationMinutes\n        price\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": types.ServicesDocument,
+    "\n  query StaffSchedule($from: LocalDate!, $to: LocalDate!) {\n    myStaffSchedule(from: $from, to: $to) {\n      id\n      status\n      start\n      end\n      service {\n        id\n        name\n      }\n      customer {\n        id\n        fullName\n      }\n    }\n  }\n": types.StaffScheduleDocument,
 };
 
 /**
@@ -128,6 +130,10 @@ export function graphql(source: "\n  mutation CancelBooking($id: ID!) {\n    can
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query Services($page: Int! = 0, $size: Int! = 50) {\n    services(page: $page, size: $size) {\n      items {\n        id\n        name\n        description\n        durationMinutes\n        price\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n"): (typeof documents)["\n  query Services($page: Int! = 0, $size: Int! = 50) {\n    services(page: $page, size: $size) {\n      items {\n        id\n        name\n        description\n        durationMinutes\n        price\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query StaffSchedule($from: LocalDate!, $to: LocalDate!) {\n    myStaffSchedule(from: $from, to: $to) {\n      id\n      status\n      start\n      end\n      service {\n        id\n        name\n      }\n      customer {\n        id\n        fullName\n      }\n    }\n  }\n"): (typeof documents)["\n  query StaffSchedule($from: LocalDate!, $to: LocalDate!) {\n    myStaffSchedule(from: $from, to: $to) {\n      id\n      status\n      start\n      end\n      service {\n        id\n        name\n      }\n      customer {\n        id\n        fullName\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

@@ -13,12 +13,14 @@ import {
   StartCheckoutMutation,
 } from '../features/booking/api';
 import { ServicesQuery } from '../features/catalog/api';
+import { StaffScheduleQuery } from '../features/schedule/api';
 import type {
   AvailabilityQuery as AvailabilityResult,
   BookingFieldsFragment,
   PaymentProvider,
   ServicesQuery as ServicesResult,
   SessionUserFragment,
+  StaffScheduleQuery as StaffScheduleResult,
 } from '../gql/graphql';
 
 export const GRAPHQL_URL = new URL('/graphql', window.location.origin).toString();
@@ -36,6 +38,13 @@ export const admin: SessionUserFragment = {
   email: 'admin@booking.local',
   fullName: 'Demo Admin',
   role: 'ADMIN',
+};
+
+export const staffUser: SessionUserFragment = {
+  id: '2',
+  email: 'anna@booking.local',
+  fullName: 'Anna Novak',
+  role: 'STAFF',
 };
 
 export const services: ServicesResult['services']['items'] = [
@@ -92,6 +101,7 @@ export const loginHandler = api.mutation(LoginMutation, ({ variables }) => {
   const accounts: Record<string, [string, SessionUserFragment]> = {
     'customer@booking.local': ['Customer123!', customer],
     'admin@booking.local': ['Admin123!', admin],
+    'anna@booking.local': ['Staff123!', staffUser],
   };
   const account = accounts[variables.input.email];
   if (account?.[0] !== variables.input.password) {
@@ -157,7 +167,29 @@ export const mockCalendar: { timeZone: string; today: string | null } = {
   today: null,
 };
 
+type ScheduleBooking = StaffScheduleResult['myStaffSchedule'][number];
+
+/** The signed-in staff member's bookings; `linked: false` mimics an account without a profile. */
+export const mockSchedule: { bookings: ScheduleBooking[]; linked: boolean } = {
+  bookings: [],
+  linked: true,
+};
+
+export function scheduleBooking(overrides: Partial<ScheduleBooking> = {}): ScheduleBooking {
+  return {
+    id: '1',
+    status: 'CONFIRMED',
+    start: '2026-12-14T09:00:00Z',
+    end: '2026-12-14T09:45:00Z',
+    service: { id: '1', name: 'Haircut' },
+    customer: { id: '4', fullName: 'Demo Customer' },
+    ...overrides,
+  };
+}
+
 export function resetMockBookings() {
+  mockSchedule.bookings = [];
+  mockSchedule.linked = true;
   mockCalendar.timeZone = 'UTC';
   mockCalendar.today = null;
   mockBookings.byId.clear();
@@ -239,6 +271,18 @@ const bookingHandlers = [
   api.query(BookingQuery, ({ variables }) =>
     HttpResponse.json({ data: { booking: mockBookings.byId.get(variables.id) ?? null } }),
   ),
+  api.query(StaffScheduleQuery, ({ variables }) => {
+    if (!mockSchedule.linked) {
+      return graphqlError('NOT_FOUND', 'Staff member for user 2 not found');
+    }
+    // Business days in the mock calendar's zone; tests use UTC.
+    const day = (iso: string) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: mockCalendar.timeZone }).format(new Date(iso));
+    const items = mockSchedule.bookings.filter(
+      (booking) => day(booking.start) >= variables.from && day(booking.start) <= variables.to,
+    );
+    return HttpResponse.json({ data: { myStaffSchedule: items } });
+  }),
   api.query(MyBookingsQuery, () => {
     const items = [...mockBookings.byId.values()].sort(
       (a, b) => Date.parse(b.start) - Date.parse(a.start),

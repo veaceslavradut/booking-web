@@ -76,3 +76,8 @@ rightmost `X-Forwarded-For` entry (the one the proxy appended), not the client-s
    defaulting to today's static pages. `PUBLIC_BASE_URL` cannot simply point to the SPA, because it
    also builds the fake provider's API link. Until then, Stripe mode ends on booking-api's page and
    the customer opens "My bookings" in the SPA themselves. The fake provider is not affected.
+6. **A staff member's own profile.** A STAFF user can list their bookings
+   (`GET /api/staff/me/bookings`) but cannot find their own staff record: `StaffResponse` has no
+   `userId` and there is no `GET /api/staff/me`. The schedule page therefore shows bookings only, not
+   the working hours behind them. Proposed fix: `GET /api/staff/me` returning `StaffResponse`
+   (services and working hours) for the caller, 404 when the account has no staff profile.

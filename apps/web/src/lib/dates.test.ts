@@ -4,10 +4,14 @@ import {
   formatDay,
   formatLongDay,
   formatTime,
+  isSameTimeZone,
   groupByDayPeriod,
   parseLocalDate,
   toLocalDate,
+  dayInZone,
+  timeInZone,
   upcomingDays,
+  weekStart,
 } from './dates';
 
 // Tests run with TZ=UTC (vitest.config.ts).
@@ -37,6 +41,14 @@ describe('date helpers', () => {
     expect(formatDateTime('2026-12-14T09:05:00Z')).toBe('Mon 14 Dec 2026, 09:05');
   });
 
+  it('finds weeks and zone-local days and times', () => {
+    expect(toLocalDate(weekStart(new Date('2026-12-20T12:00:00Z')))).toBe('2026-12-14');
+    expect(toLocalDate(weekStart(new Date('2026-12-14T00:00:00Z')))).toBe('2026-12-14');
+    expect(dayInZone('2026-12-13T22:30:00Z', 'Europe/Chisinau')).toBe('2026-12-14');
+    expect(timeInZone('2026-12-13T22:30:00Z', 'Europe/Chisinau')).toBe('00:30');
+    expect(timeInZone('2026-12-13T22:30:00Z', 'America/New_York')).toBe('17:30');
+  });
+
   it('groups slots into morning, afternoon and evening, skipping empty periods', () => {
     const slots = ['09:00', '11:45', '18:30'].map((time) => ({ start: `2026-12-14T${time}:00Z` }));
 
@@ -45,5 +57,17 @@ describe('date helpers', () => {
       ['Evening', 1],
     ]);
     expect(groupByDayPeriod([])).toEqual([]);
+  });
+});
+
+describe('isSameTimeZone', () => {
+  it('treats aliases as the same zone', () => {
+    expect(isSameTimeZone('Europe/Kiev', 'Europe/Kyiv')).toBe(true);
+    expect(isSameTimeZone('Europe/Chisinau', 'Europe/Chisinau')).toBe(true);
+  });
+
+  it('tells different zones apart, also unknown ones', () => {
+    expect(isSameTimeZone('UTC', 'Europe/Chisinau')).toBe(false);
+    expect(isSameTimeZone('Not/AZone', 'UTC')).toBe(false);
   });
 });

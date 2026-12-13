@@ -275,6 +275,11 @@ export type Query = {
   me?: Maybe<User>;
   /** The signed-in customer's bookings, newest appointment first (CUSTOMER). */
   myBookings: BookingPage;
+  /**
+   * The signed-in staff member's live (not cancelled) bookings on business days from..to,
+   * inclusive, ordered by start (STAFF). The range covers at most 31 days.
+   */
+  myStaffSchedule: Array<Booking>;
   service?: Maybe<Service>;
   /** Bookable services. includeInactive requires ADMIN. */
   services: ServicePage;
@@ -300,6 +305,12 @@ export type QueryBookingArgs = {
 export type QueryMyBookingsArgs = {
   page?: Scalars['Int']['input'];
   size?: Scalars['Int']['input'];
+};
+
+
+export type QueryMyStaffScheduleArgs = {
+  from: Scalars['LocalDate']['input'];
+  to: Scalars['LocalDate']['input'];
 };
 
 

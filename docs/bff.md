@@ -77,7 +77,7 @@ Scalar and query validation errors come from GraphQL itself and have no code.
 | `myBookings`                                          | `GET /api/bookings/me`                                  | done   |
 | `createBooking`                                       | `POST /api/bookings`                                    | done   |
 | `cancelBooking`                                       | `POST /api/bookings/{id}/cancel`                        | done   |
-| `myStaffSchedule`                                     | `GET /api/staff/me/bookings`                            | next   |
+| `myStaffSchedule`                                     | `GET /api/staff/me/bookings`                            | done   |
 | `startCheckout`                                       | `POST /api/bookings/{id}/payment`                       | done   |
 | `completeFakePayment`                                 | `POST /api/bookings/{id}/payment` + fake `complete`     | done   |
 | `askAssistant`                                        | `POST /api/assistant/book`                              | next   |

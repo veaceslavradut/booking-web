@@ -8,6 +8,7 @@ import { MyBookingsPage } from '../features/booking/pages/MyBookingsPage';
 import { PaymentResultPage } from '../features/booking/pages/PaymentResultPage';
 import { PayPage } from '../features/booking/pages/PayPage';
 import { HomePage } from '../features/catalog/pages/HomePage';
+import { SchedulePage } from '../features/schedule/pages/SchedulePage';
 import { ComingSoonPage } from '../pages/ComingSoonPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RouteErrorPage } from '../pages/RouteErrorPage';
@@ -48,13 +49,7 @@ export const routes: RouteObject[] = [
       },
       {
         element: <RequireRole roles={['STAFF']} />,
-        children: [
-          {
-            path: 'schedule',
-            element: <ComingSoonPage title="My schedule" />,
-            handle: title('My schedule'),
-          },
-        ],
+        children: [{ path: 'schedule', element: <SchedulePage />, handle: title('My schedule') }],
       },
       {
         element: <RequireRole roles={['ADMIN']} />,

@@ -272,6 +272,11 @@ export const typeDefs = /* GraphQL */ `
     bookingCalendar: BookingCalendar!
     "The signed-in customer's bookings, newest appointment first (CUSTOMER)."
     myBookings(page: Int! = 0, size: Int! = 20): BookingPage!
+    """
+    The signed-in staff member's live (not cancelled) bookings on business days from..to,
+    inclusive, ordered by start (STAFF). The range covers at most 31 days.
+    """
+    myStaffSchedule(from: LocalDate!, to: LocalDate!): [Booking!]!
     "A booking of the signed-in customer (or any booking for ADMIN/STAFF); null if not found."
     booking(id: ID!): Booking
   }

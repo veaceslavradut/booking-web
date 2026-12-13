@@ -278,6 +278,11 @@ export type Query = {
   me?: Maybe<User>;
   /** The signed-in customer's bookings, newest appointment first (CUSTOMER). */
   myBookings: BookingPage;
+  /**
+   * The signed-in staff member's live (not cancelled) bookings on business days from..to,
+   * inclusive, ordered by start (STAFF). The range covers at most 31 days.
+   */
+  myStaffSchedule: Array<Booking>;
   service?: Maybe<Service>;
   /** Bookable services. includeInactive requires ADMIN. */
   services: ServicePage;
@@ -303,6 +308,12 @@ export type QueryBookingArgs = {
 export type QueryMyBookingsArgs = {
   page?: Scalars['Int']['input'];
   size?: Scalars['Int']['input'];
+};
+
+
+export type QueryMyStaffScheduleArgs = {
+  from: Scalars['LocalDate']['input'];
+  to: Scalars['LocalDate']['input'];
 };
 
 
@@ -680,6 +691,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   bookingCalendar?: Resolver<ResolversTypes['BookingCalendar'], ParentType, ContextType>;
   me?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   myBookings?: Resolver<ResolversTypes['BookingPage'], ParentType, ContextType, RequireFields<QueryMyBookingsArgs, 'page' | 'size'>>;
+  myStaffSchedule?: Resolver<Array<ResolversTypes['Booking']>, ParentType, ContextType, RequireFields<QueryMyStaffScheduleArgs, 'from' | 'to'>>;
   service?: Resolver<Maybe<ResolversTypes['Service']>, ParentType, ContextType, RequireFields<QueryServiceArgs, 'id'>>;
   services?: Resolver<ResolversTypes['ServicePage'], ParentType, ContextType, RequireFields<QueryServicesArgs, 'includeInactive' | 'page' | 'size'>>;
   staff?: Resolver<ResolversTypes['StaffPage'], ParentType, ContextType, RequireFields<QueryStaffArgs, 'includeInactive' | 'page' | 'size'>>;

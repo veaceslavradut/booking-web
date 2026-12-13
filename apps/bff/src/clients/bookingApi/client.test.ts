@@ -82,6 +82,7 @@ describe('createBookingApi', () => {
     await api.completeFakeCheckout('fake_cs_1');
     await api.listMyBookings({ page: 1, size: 10 });
     await api.cancelBooking(7);
+    await api.myStaffSchedule({ from: '2026-12-14', to: '2026-12-20' });
 
     expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
       'POST http://api.test/api/bookings',
@@ -90,6 +91,7 @@ describe('createBookingApi', () => {
       'POST http://api.test/api/payments/fake/fake_cs_1/complete',
       'GET http://api.test/api/bookings/me?page=1&size=10&sort=startAt%2CDESC',
       'POST http://api.test/api/bookings/7/cancel',
+      'GET http://api.test/api/staff/me/bookings?from=2026-12-14&to=2026-12-20',
     ]);
   });
 

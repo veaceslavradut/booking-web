@@ -5,6 +5,7 @@ export const bookingQueries: QueryResolvers = {
   availability: (_parent, args, { bookings }) => bookings.availability(args),
   booking: (_parent, { id }, { bookings }) => bookings.getBooking(id),
   myBookings: (_parent, args, { bookings }) => bookings.myBookings(args),
+  myStaffSchedule: (_parent, args, { bookings }) => bookings.staffSchedule(args),
 };
 
 export const bookingMutations: MutationResolvers = {

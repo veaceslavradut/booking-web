@@ -21,7 +21,8 @@ export function useBookingCalendar() {
   return {
     calendar: data?.bookingCalendar ?? null,
     loading: fetching && !data,
-    error: error ? toAppError(error) : null,
+    // urql keeps the previous error while a retry runs; show it only once settled.
+    error: error && !fetching ? toAppError(error) : null,
     retry,
   };
 }

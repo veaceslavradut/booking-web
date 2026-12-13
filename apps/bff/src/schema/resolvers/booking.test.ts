@@ -175,6 +175,25 @@ describe('booking resolvers', () => {
     });
   });
 
+  it('returns the staff schedule with customers, and NOT_FOUND for unlinked accounts', async () => {
+    const schedule = await execute(
+      { myStaffSchedule: () => Promise.resolve([bookingDto({ status: 'CONFIRMED' })]) },
+      `query { myStaffSchedule(from: "2026-12-14", to: "2026-12-20") { id status customer { fullName } } }`,
+    );
+    const unlinked = await execute(
+      {
+        myStaffSchedule: () =>
+          Promise.reject(httpFailure(404, 'Staff member for user 9 not found')),
+      },
+      `query { myStaffSchedule(from: "2026-12-14", to: "2026-12-20") { id } }`,
+    );
+
+    expect(schedule.data).toEqual({
+      myStaffSchedule: [{ id: '7', status: 'CONFIRMED', customer: { fullName: 'Demo Customer' } }],
+    });
+    expect(unlinked.errors?.[0]?.extensions).toMatchObject({ code: 'NOT_FOUND' });
+  });
+
   it('returns null for a booking that does not exist', async () => {
     const result = await execute(
       { getBooking: () => Promise.reject(httpFailure(404)) },

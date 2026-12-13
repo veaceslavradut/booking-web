@@ -122,6 +122,7 @@ export function stubBookingApi(overrides: Partial<BookingApi> = {}): BookingApi 
     getBooking: notStubbed('getBooking'),
     listMyBookings: notStubbed('listMyBookings'),
     cancelBooking: notStubbed('cancelBooking'),
+    myStaffSchedule: notStubbed('myStaffSchedule'),
     startCheckout: notStubbed('startCheckout'),
     completeFakeCheckout: notStubbed('completeFakeCheckout'),
     ...overrides,

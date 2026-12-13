@@ -336,6 +336,28 @@ describe('booking service', () => {
     );
   });
 
+  it('returns the staff schedule ordered by start and checks the range', async () => {
+    const myStaffSchedule = vi.fn(() =>
+      Promise.resolve([
+        bookingDto({ id: 2, start: '2026-12-15T09:00:00+02:00' }),
+        bookingDto({ id: 1, start: '2026-12-14T09:00:00+02:00' }),
+      ]),
+    );
+    const bookings = createBookingService(stubBookingApi({ myStaffSchedule }));
+
+    const result = await bookings.staffSchedule({ from: '2026-12-14', to: '2026-12-20' });
+
+    expect(myStaffSchedule).toHaveBeenCalledWith({ from: '2026-12-14', to: '2026-12-20' });
+    expect(result.map((booking) => booking.id)).toEqual(['1', '2']);
+    await expect(
+      bookings.staffSchedule({ from: '2026-12-20', to: '2026-12-14' }),
+    ).rejects.toBeInstanceOf(InvalidInputError);
+    await expect(
+      bookings.staffSchedule({ from: '2026-12-01', to: '2027-01-01' }),
+    ).rejects.toBeInstanceOf(InvalidInputError);
+    expect(await bookings.staffSchedule({ from: '2026-12-01', to: '2026-12-31' })).toHaveLength(2);
+  });
+
   it('cancels a booking and returns it', async () => {
     const cancelBooking = vi.fn(() =>
       Promise.resolve(

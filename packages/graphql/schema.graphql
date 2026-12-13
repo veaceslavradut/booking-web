@@ -247,6 +247,12 @@ type Query {
   The signed-in customer's bookings, newest appointment first (CUSTOMER).
   """
   myBookings(page: Int! = 0, size: Int! = 20): BookingPage!
+
+  """
+  The signed-in staff member's live (not cancelled) bookings on business days from..to,
+  inclusive, ordered by start (STAFF). The range covers at most 31 days.
+  """
+  myStaffSchedule(from: LocalDate!, to: LocalDate!): [Booking!]!
   service(id: ID!): Service
 
   """Bookable services. includeInactive requires ADMIN."""

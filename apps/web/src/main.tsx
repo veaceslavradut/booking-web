@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import './App.css';
-import { graphqlRequest } from './graphql';
+import { graphqlRequest, GraphQLRequestError } from './graphql';
 
 type Role = 'ADMIN' | 'STAFF' | 'CUSTOMER';
 type User = { id: string; email: string; fullName: string; role: Role; createdAt: string };
@@ -30,13 +30,26 @@ function App() {
 
   useEffect(() => {
     if (!accessToken) return;
-    graphqlRequest<{ me: User }>(`query Me { me { id email fullName role createdAt } }`, undefined, accessToken)
-      .then((data) => setUser(data.me))
-      .catch(() => {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(EXPIRES_AT_KEY);
-        setAccessToken('');
-        setUser(null);
+    graphqlRequest<{ me: User | null }>(`query Me { me { id email fullName role createdAt } }`, undefined, accessToken)
+      .then((data) => {
+        if (!data.me) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(EXPIRES_AT_KEY);
+          setAccessToken('');
+          setUser(null);
+          return;
+        }
+        setUser(data.me);
+      })
+      .catch((caught: unknown) => {
+        if (caught instanceof GraphQLRequestError && caught.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(EXPIRES_AT_KEY);
+          setAccessToken('');
+          setUser(null);
+        } else {
+          setError('Could not verify your session. Please try again.');
+        }
       });
   }, [accessToken]);
 

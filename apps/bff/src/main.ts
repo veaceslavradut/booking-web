@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { createSchema, createYoga } from 'graphql-yoga';
 import type { AuthResponse, LoginInput, RegisterInput, UserResponse } from './auth.js';
-import { backendRequest } from './rest.js';
+import { BackendError, backendRequest } from './rest.js';
 
 type GraphQLContext = {
   authorization?: string;
@@ -47,11 +47,16 @@ const schema = createSchema<GraphQLContext>({
   resolvers: {
     Query: {
       health: () => 'ok',
-      me: (_root, _args, context) => {
+      me: async (_root, _args, context) => {
         if (!context.authorization) return null;
-        return backendRequest<UserResponse>('/api/users/me', {
-          headers: { Authorization: context.authorization },
-        });
+        try {
+          return await backendRequest<UserResponse>('/api/users/me', {
+            headers: { Authorization: context.authorization },
+          });
+        } catch (error) {
+          if (error instanceof BackendError && error.status === 401) return null;
+          throw error;
+        }
       },
     },
     Mutation: {

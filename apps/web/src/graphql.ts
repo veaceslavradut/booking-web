@@ -3,6 +3,12 @@ export type GraphQLResponse<T> = {
   errors?: Array<{ message: string }>;
 };
 
+export class GraphQLRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function graphqlRequest<T>(
   query: string,
   variables?: Record<string, unknown>,
@@ -19,8 +25,11 @@ export async function graphqlRequest<T>(
 
   const body = await response.json() as GraphQLResponse<T>;
   if (!response.ok || body.errors?.length) {
-    throw new Error(body.errors?.[0]?.message ?? `GraphQL request failed (${response.status})`);
+    throw new GraphQLRequestError(
+      body.errors?.[0]?.message ?? `GraphQL request failed (${response.status})`,
+      response.status,
+    );
   }
-  if (!body.data) throw new Error('GraphQL response did not contain data');
+  if (!body.data) throw new GraphQLRequestError('GraphQL response did not contain data', response.status);
   return body.data;
 }

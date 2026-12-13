@@ -1,6 +1,7 @@
 # Booking Web — React + TypeScript frontend for booking-api (portfolio project)
 
 ## Goal
+
 A production-quality frontend for the existing backend **booking-api**
 (https://github.com/veaceslavradut/booking-api, Spring Boot). Together they form a
 full-stack portfolio piece for Upwork. It must look like a real client project:
@@ -10,6 +11,7 @@ Owner: Veaceslav Radut (Senior Java/TypeScript engineer). Everything is in Engli
 (code, comments, commits, README, UI texts).
 
 ## Architecture
+
 Monorepo (npm workspaces):
 
 ```
@@ -31,19 +33,22 @@ booking-web/
   Vercel/Netlify as a live demo without hosting the backend. Show a small "Demo mode" badge.
 
 ## Backend contract — DISCOVER, DON'T GUESS
+
 The backend lives in a separate folder (the owner will tell you the path, e.g.
 `../booking-api`). Before writing the BFF client:
+
 1. Read its controllers/DTOs, or run it (`docker compose up`) and read the OpenAPI JSON
    at `/v3/api-docs` (Swagger UI at `/swagger-ui.html`).
 2. Generate typed REST types from OpenAPI (`openapi-typescript`) into `apps/bff/src/clients/generated`.
-Expected endpoints (verify!): `POST /api/auth/register`, `POST /api/auth/login`,
-services CRUD + public list, staff & working hours CRUD, `GET /api/availability?serviceId&staffId&date`,
-bookings (create → PENDING_PAYMENT, cancel, my bookings, staff schedule),
-Stripe Checkout session for a booking + webhook, `POST /api/assistant/book` (free text → slots).
-Roles: ADMIN, STAFF, CUSTOMER. Do NOT modify the backend unless the owner agrees;
-if something is missing (e.g. CORS, an endpoint), write it down in `docs/backend-notes.md` and ask.
+   Expected endpoints (verify!): `POST /api/auth/register`, `POST /api/auth/login`,
+   services CRUD + public list, staff & working hours CRUD, `GET /api/availability?serviceId&staffId&date`,
+   bookings (create → PENDING_PAYMENT, cancel, my bookings, staff schedule),
+   Stripe Checkout session for a booking + webhook, `POST /api/assistant/book` (free text → slots).
+   Roles: ADMIN, STAFF, CUSTOMER. Do NOT modify the backend unless the owner agrees;
+   if something is missing (e.g. CORS, an endpoint), write it down in `docs/backend-notes.md` and ask.
 
 ## Stack
+
 - **web**: Vite, React 19, TypeScript (strict), React Router, Apollo Client or urql
   (+ graphql-codegen typed hooks), React Hook Form + Zod, CSS Modules (no UI kit
   that hides the work; a few headless primitives like Radix are OK), date-fns.
@@ -58,6 +63,7 @@ if something is missing (e.g. CORS, an endpoint), write it down in `docs/backend
 - GitHub Actions: lint, typecheck, test, build, Playwright (demo mode).
 
 ## Screens (v1)
+
 1. **Public**: landing with services list (name, duration, price), login, register.
 2. **Booking flow (CUSTOMER)**: choose service → staff (or "any") → date → free slots
    → confirm → redirect to Stripe Checkout (or "fake payment" when the backend runs
@@ -67,11 +73,13 @@ if something is missing (e.g. CORS, an endpoint), write it down in `docs/backend
 4. **My bookings**: upcoming/past, status badges, cancel with confirmation dialog.
 5. **Staff**: my schedule (week view, simple grid is fine).
 6. **Admin**: services CRUD, staff + working hours editor.
+
 - Role-based routing and guarded routes; nice empty/loading/error states everywhere.
 - Responsive (mobile first), accessible (labels, keyboard, focus states, contrast),
   light theme with a clean, modern look; one accent color.
 
 ## Quality requirements
+
 - No `any`, no `// @ts-ignore`. Generated types for GraphQL and REST.
 - Components small and focused; data fetching in hooks; forms validated with Zod.
 - Consistent error handling: user-friendly toast + inline form errors from backend validation.
@@ -82,6 +90,7 @@ if something is missing (e.g. CORS, an endpoint), write it down in `docs/backend
 - Meaningful coverage (aim ≥ 70% on `apps/bff/src/services` and web `features/*/hooks`).
 
 ## README (this is what clients see)
+
 - One-paragraph description, **Live demo** link (Vercel/Netlify) + demo credentials,
   link to the backend repo.
 - Screenshots / short GIF of the booking flow (Playwright can capture them).
@@ -90,13 +99,15 @@ if something is missing (e.g. CORS, an endpoint), write it down in `docs/backend
 - Tech stack badges, CI badge, how to run tests.
 
 ## Subagents in .claude/agents (use them)
+
 - `ts-reviewer` — after every feature, before committing; fix Critical/High findings.
 - `test-writer` — after logic changes and when tests fail.
 - `docs-writer` — after features that change setup/API, and at the end for the README.
-Official plugins (if installed): `context7` to check current APIs of React, Vite,
-GraphQL Yoga, Apollo/urql, MSW, Playwright instead of guessing from memory.
+  Official plugins (if installed): `context7` to check current APIs of React, Vite,
+  GraphQL Yoga, Apollo/urql, MSW, Playwright instead of guessing from memory.
 
 ## Working rules for Claude Code
+
 - Small steps; after each step run lint + typecheck + relevant tests and fix failures.
 - Commit after each working step with conventional messages (feat:, fix:, test:, docs:, chore:).
   Do NOT push until the owner says so.
@@ -105,6 +116,7 @@ GraphQL Yoga, Apollo/urql, MSW, Playwright instead of guessing from memory.
 - On Windows: use cross-platform npm scripts (no bash-only syntax; use `cross-env`, `rimraf`).
 
 ## Suggested order
+
 1. Monorepo skeleton, tooling (ESLint, Prettier, Husky, Vitest), CI, empty web + bff apps.
 2. Read booking-api contract → generate REST types → BFF REST client + auth (login/register, cookie).
 3. GraphQL schema + resolvers for services, staff, availability, bookings, assistant; codegen.

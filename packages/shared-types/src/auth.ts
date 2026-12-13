@@ -1,26 +1,26 @@
 export type Role = 'ADMIN' | 'STAFF' | 'CUSTOMER';
 
-export type User = {
+export interface User {
   id: number;
   email: string;
   fullName: string;
   role: Role;
   createdAt: string;
-};
+}
 
-export type AuthPayload = {
+export interface AuthPayload {
   accessToken: string;
   tokenType: string;
   expiresIn: number;
-};
+}
 
-export type RegisterInput = {
+export interface RegisterInput {
   email: string;
   password: string;
   fullName: string;
-};
+}
 
-export type LoginInput = {
+export interface LoginInput {
   email: string;
   password: string;
-};
+}

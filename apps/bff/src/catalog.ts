@@ -1,63 +1,63 @@
-export type PageResponse<T> = {
+export interface PageResponse<T> {
   content: T[];
   page: number;
   size: number;
   totalElements: number;
   totalPages: number;
-};
+}
 
-export type Service = {
+export interface Service {
   id: number;
   name: string;
   description?: string;
   durationMinutes: number;
   price: number;
   active: boolean;
-};
+}
 
-export type StaffService = {
+export interface StaffService {
   id: number;
   name: string;
   durationMinutes: number;
-};
+}
 
-export type WorkingHours = {
+export interface WorkingHours {
   dayOfWeek: 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
   startTime: string;
   endTime: string;
-};
+}
 
-export type Staff = {
+export interface Staff {
   id: number;
   fullName: string;
   active: boolean;
   services: StaffService[];
   workingHours: WorkingHours[];
-};
+}
 
-export type ServiceInput = {
+export interface ServiceInput {
   name: string;
   description?: string;
   durationMinutes: number;
   price: number;
   active?: boolean;
-};
+}
 
-export type CreateStaffInput = {
+export interface CreateStaffInput {
   email: string;
   password: string;
   fullName: string;
   serviceIds: number[];
-};
+}
 
-export type UpdateStaffInput = {
+export interface UpdateStaffInput {
   fullName: string;
   active: boolean;
   serviceIds: number[];
-};
+}
 
-export type WorkingHoursInput = {
+export interface WorkingHoursInput {
   dayOfWeek: WorkingHours['dayOfWeek'];
   startTime: string;
   endTime: string;
-};
+}

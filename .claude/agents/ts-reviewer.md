@@ -8,6 +8,7 @@ You are a senior React/TypeScript and Node.js reviewer. Review the uncommitted c
 (`git diff` and `git diff --staged`; if empty, the last commit `git show HEAD`).
 
 Check, in this order:
+
 1. **Correctness**: logic bugs, race conditions in data fetching, stale closures,
    missing `useEffect` dependencies, wrong time zone/date handling for slots.
 2. **Security**: tokens in localStorage or URLs, XSS (`dangerouslySetInnerHTML`),

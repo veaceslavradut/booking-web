@@ -107,22 +107,22 @@ type Mutation {
 
 ## REST mapping
 
-| GraphQL field/mutation | REST endpoint |
-|---|---|
-| `register` | `POST /api/auth/register` |
-| `login` | `POST /api/auth/login` |
-| `me` | `GET /api/users/me` |
-| `services`, `service` | `GET /api/services`, `GET /api/services/{id}` |
-| `createService`, `updateService`, `deactivateService` | `POST /api/services`, `PUT /api/services/{id}`, `DELETE /api/services/{id}` |
-| `staff`, `staffMember` | `GET /api/staff`, `GET /api/staff/{id}` |
+| GraphQL field/mutation                                                 | REST endpoint                                                                    |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `register`                                                             | `POST /api/auth/register`                                                        |
+| `login`                                                                | `POST /api/auth/login`                                                           |
+| `me`                                                                   | `GET /api/users/me`                                                              |
+| `services`, `service`                                                  | `GET /api/services`, `GET /api/services/{id}`                                    |
+| `createService`, `updateService`, `deactivateService`                  | `POST /api/services`, `PUT /api/services/{id}`, `DELETE /api/services/{id}`      |
+| `staff`, `staffMember`                                                 | `GET /api/staff`, `GET /api/staff/{id}`                                          |
 | `createStaff`, `updateStaff`, `deactivateStaff`, `replaceWorkingHours` | matching `POST`, `PUT`, `DELETE`, and `/working-hours` routes under `/api/staff` |
-| `availability` | `GET /api/availability` |
-| `myBookings`, `booking` | `GET /api/bookings/me`, `GET /api/bookings/{id}` |
-| `createBooking`, `cancelBooking` | `POST /api/bookings`, `POST /api/bookings/{id}/cancel` |
-| `myStaffSchedule` | `GET /api/staff/me/bookings` |
-| `startCheckout` | `POST /api/bookings/{id}/payment` |
-| `completeFakeCheckout` | `POST /api/payments/fake/{sessionId}/complete` |
-| `askAssistant` | `POST /api/assistant/book` |
+| `availability`                                                         | `GET /api/availability`                                                          |
+| `myBookings`, `booking`                                                | `GET /api/bookings/me`, `GET /api/bookings/{id}`                                 |
+| `createBooking`, `cancelBooking`                                       | `POST /api/bookings`, `POST /api/bookings/{id}/cancel`                           |
+| `myStaffSchedule`                                                      | `GET /api/staff/me/bookings`                                                     |
+| `startCheckout`                                                        | `POST /api/bookings/{id}/payment`                                                |
+| `completeFakeCheckout`                                                 | `POST /api/payments/fake/{sessionId}/complete`                                   |
+| `askAssistant`                                                         | `POST /api/assistant/book`                                                       |
 
 ## Live OpenAPI verification
 

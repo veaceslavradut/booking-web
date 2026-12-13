@@ -1,24 +1,24 @@
-export type AuthResponse = {
+export interface AuthResponse {
   accessToken: string;
   tokenType: string;
   expiresIn: number;
-};
+}
 
-export type UserResponse = {
+export interface UserResponse {
   id: number;
   email: string;
   fullName: string;
   role: 'ADMIN' | 'STAFF' | 'CUSTOMER';
   createdAt: string;
-};
+}
 
-export type RegisterInput = {
+export interface RegisterInput {
   email: string;
   password: string;
   fullName: string;
-};
+}
 
-export type LoginInput = {
+export interface LoginInput {
   email: string;
   password: string;
-};
+}

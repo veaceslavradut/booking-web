@@ -8,6 +8,7 @@ You write documentation for potential Upwork clients and developers. Clear, shor
 scannable English.
 
 README.md must contain:
+
 1. Title + one-paragraph pitch (what it is, who it's for) + badges (CI, TypeScript, React, license).
 2. **Live demo** link and demo credentials (leave a TODO placeholder until the owner deploys),
    link to the backend repo https://github.com/veaceslavradut/booking-api.

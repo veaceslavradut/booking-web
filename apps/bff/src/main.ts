@@ -12,9 +12,9 @@ import type {
 } from './catalog.js';
 import { BackendError, backendRequest } from './rest.js';
 
-type GraphQLContext = {
+interface GraphQLContext {
   authorization?: string;
-};
+}
 
 function requireAuthorization(context: GraphQLContext): string {
   if (!context.authorization) throw new BackendError('Authentication required', 401);
@@ -160,7 +160,11 @@ const schema = createSchema<GraphQLContext>({
           throw error;
         }
       },
-      services: async (_root, args: { includeInactive: boolean; page: number; size: number }, context) => {
+      services: async (
+        _root,
+        args: { includeInactive: boolean; page: number; size: number },
+        context,
+      ) => {
         const includeInactive = context.authorization ? args.includeInactive : false;
         const query = new URLSearchParams({
           includeInactive: String(includeInactive),
@@ -168,15 +172,26 @@ const schema = createSchema<GraphQLContext>({
           size: String(args.size),
         });
         const headers = context.authorization ? { Authorization: context.authorization } : {};
-        const page = await backendRequest<PageResponse<Service>>(`/api/services?${query}`, { headers });
+        const page = await backendRequest<PageResponse<Service>>(`/api/services?${query}`, {
+          headers,
+        });
         return {
           items: page.content,
-          pageInfo: { page: page.page, size: page.size, totalElements: page.totalElements, totalPages: page.totalPages },
+          pageInfo: {
+            page: page.page,
+            size: page.size,
+            totalElements: page.totalElements,
+            totalPages: page.totalPages,
+          },
         };
       },
       service: (_root, args: { id: string }) =>
         backendRequest<Service>(`/api/services/${encodeURIComponent(args.id)}`),
-      staff: async (_root, args: { includeInactive: boolean; page: number; size: number }, context) => {
+      staff: async (
+        _root,
+        args: { includeInactive: boolean; page: number; size: number },
+        context,
+      ) => {
         const includeInactive = context.authorization ? args.includeInactive : false;
         const query = new URLSearchParams({
           includeInactive: String(includeInactive),
@@ -187,7 +202,12 @@ const schema = createSchema<GraphQLContext>({
         const page = await backendRequest<PageResponse<Staff>>(`/api/staff?${query}`, { headers });
         return {
           items: page.content,
-          pageInfo: { page: page.page, size: page.size, totalElements: page.totalElements, totalPages: page.totalPages },
+          pageInfo: {
+            page: page.page,
+            size: page.size,
+            totalElements: page.totalElements,
+            totalPages: page.totalPages,
+          },
         };
       },
       staffMember: (_root, args: { id: string }) =>
@@ -222,7 +242,7 @@ const schema = createSchema<GraphQLContext>({
       },
       deactivateService: async (_root, args: { id: string }, context) => {
         const authorization = requireAuthorization(context);
-        await backendRequest<void>(`/api/services/${encodeURIComponent(args.id)}`, {
+        await backendRequest<undefined>(`/api/services/${encodeURIComponent(args.id)}`, {
           method: 'DELETE',
           headers: { Authorization: authorization },
         });
@@ -246,19 +266,26 @@ const schema = createSchema<GraphQLContext>({
       },
       deactivateStaff: async (_root, args: { id: string }, context) => {
         const authorization = requireAuthorization(context);
-        await backendRequest<void>(`/api/staff/${encodeURIComponent(args.id)}`, {
+        await backendRequest<undefined>(`/api/staff/${encodeURIComponent(args.id)}`, {
           method: 'DELETE',
           headers: { Authorization: authorization },
         });
         return true;
       },
-      replaceWorkingHours: (_root, args: { staffId: string; input: { days: WorkingHoursInput[] } }, context) => {
+      replaceWorkingHours: (
+        _root,
+        args: { staffId: string; input: { days: WorkingHoursInput[] } },
+        context,
+      ) => {
         const authorization = requireAuthorization(context);
-        return backendRequest<Staff>(`/api/staff/${encodeURIComponent(args.staffId)}/working-hours`, {
-          method: 'PUT',
-          headers: { Authorization: authorization },
-          body: JSON.stringify(args.input),
-        });
+        return backendRequest<Staff>(
+          `/api/staff/${encodeURIComponent(args.staffId)}/working-hours`,
+          {
+            method: 'PUT',
+            headers: { Authorization: authorization },
+            body: JSON.stringify(args.input),
+          },
+        );
       },
     },
   },
@@ -278,7 +305,9 @@ const yoga = createYoga<GraphQLContext>({
   },
 });
 
-const server = createServer(yoga);
+const server = createServer((request, response) => {
+  void yoga(request, response);
+});
 const port = Number(process.env.PORT ?? 4000);
 server.on('error', (error) => {
   console.error(`GraphQL BFF failed to start: ${error.message}`);

@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./apps/web" },
+    { "path": "./apps/bff" },
+    { "path": "./packages/shared-types" }
+  ]
+}

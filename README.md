@@ -1,27 +1,43 @@
 # booking-web
 
-React and TypeScript frontend with a GraphQL BFF for the separate `booking-api` Spring Boot backend.
+React and TypeScript frontend with a GraphQL BFF for the separate
+[booking-api](https://github.com/veaceslavradut/booking-api) Spring Boot backend.
+
+> Work in progress. The full README (live demo, screenshots, architecture) comes at the end.
 
 ## Packages
 
-- `apps/web` — Vite React frontend
-- `apps/bff` — GraphQL BFF
-- `packages/shared-types` — shared TypeScript contracts
+- `apps/web`: Vite + React SPA
+- `apps/bff`: GraphQL BFF (GraphQL Yoga) that talks to booking-api REST; see [docs/bff.md](docs/bff.md)
 
 ## Development
 
-```sh
-npm install
-npm run dev
-```
+1. Start booking-api (from its repository): `docker compose up`. It listens on
+   `http://localhost:8080` with demo users `customer@booking.local` / `Customer123!` and
+   `admin@booking.local` / `Admin123!`.
+2. Start the BFF and the SPA together:
+
+   ```sh
+   npm install
+   npm run dev
+   ```
+
+   SPA: http://localhost:5173 · GraphiQL: http://localhost:4000/graphql
+
+Optional BFF settings: copy `apps/bff/.env.example` to `apps/bff/.env`.
+
+The session is an httpOnly cookie set by the BFF; the browser never sees the JWT
+([ADR 0001](docs/adr/0001-session-cookie.md)).
 
 ## Quality gates
 
 ```sh
+npm run format:check
 npm run lint
 npm run typecheck
-npm run test
+npm run test           # or test:coverage
 npm run build
+npm run generate       # regenerate REST + GraphQL types (CI checks they are up to date)
 ```
 
-No credentials or paid services are required for local scaffold or tests.
+No credentials or paid services are required for local development or tests.

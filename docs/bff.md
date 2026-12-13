@@ -1,0 +1,87 @@
+# GraphQL BFF
+
+`apps/bff` is a Node.js GraphQL server (GraphQL Yoga) between the SPA and booking-api. It owns
+the user session, maps booking-api's REST DTOs to a client-friendly schema and turns REST errors
+into GraphQL errors with stable codes.
+
+```mermaid
+flowchart LR
+  Browser -- "GraphQL + session cookie" --> Resolvers
+  subgraph BFF [apps/bff]
+    Resolvers["schema/resolvers"] --> Services["services"]
+    Services --> Client["clients/bookingApi"]
+  end
+  Client -- "REST + Bearer JWT" --> API[booking-api]
+```
+
+## Layers
+
+| Folder                    | Responsibility                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/schema/typeDefs.ts`  | The GraphQL schema (single source of truth).                                                             |
+| `src/schema/resolvers/`   | Thin resolvers typed by graphql-codegen; they only call services.                                        |
+| `src/services/`           | Use cases: id and paging validation, DTO → GraphQL model mapping, session handling.                      |
+| `src/clients/bookingApi/` | Typed REST client (`openapi-fetch` over types generated from OpenAPI), RFC 7807 error parsing, timeouts. |
+| `src/graphql/`            | Custom scalars and the error mapping (`maskError`).                                                      |
+| `src/session.ts`          | httpOnly session cookie (see [ADR 0001](adr/0001-session-cookie.md)).                                    |
+| `src/context.ts`          | Builds per-request services bound to the caller's token and IP.                                          |
+| `src/config/env.ts`       | Environment validated with Zod; the process fails fast on bad config.                                    |
+
+Generated code (committed, checked in CI):
+
+- `src/clients/generated/booking-api.ts`: `npm run generate:rest` from `openapi/booking-api.json`.
+- `src/schema/generated/resolvers-types.ts`: `npm run generate:graphql` from `typeDefs.ts`.
+
+## Error codes
+
+Every error has `extensions.code`. Validation errors also carry `extensions.fieldErrors`
+(`{ field: message }`) so forms can show them inline.
+
+| `extensions.code`       | When                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `BAD_USER_INPUT`        | booking-api 400/422, or invalid ids/paging rejected by the BFF                       |
+| `SIGN_IN_REQUIRED`      | `register` created the account but the automatic sign-in failed; show the login form |
+| `UNAUTHENTICATED`       | 401: wrong credentials, missing or expired session (the cookie is cleared)           |
+| `FORBIDDEN`             | 403: the role is not allowed                                                         |
+| `NOT_FOUND`             | 404 on mutations (queries for a single item return `null`)                           |
+| `CONFLICT`              | 409, e.g. a slot that was just taken                                                 |
+| `TOO_MANY_REQUESTS`     | 429 from booking-api's rate limiter                                                  |
+| `BACKEND_UNAVAILABLE`   | booking-api unreachable, timed out, 502 or 503                                       |
+| `INTERNAL_SERVER_ERROR` | anything else; the message is masked and the error is logged                         |
+
+Scalar and query validation errors come from GraphQL itself and have no code.
+
+## Scalars
+
+| Scalar      | Format                                                                |
+| ----------- | --------------------------------------------------------------------- |
+| `Decimal`   | Money as a string with two fraction digits: `"30.00"`. Never a float. |
+| `LocalTime` | `"HH:mm"` (booking-api sends `"HH:mm:ss"`).                           |
+| `DateTime`  | ISO-8601 instant in UTC.                                              |
+
+## GraphQL ↔ REST
+
+| GraphQL                                               | booking-api                                             | Status |
+| ----------------------------------------------------- | ------------------------------------------------------- | ------ |
+| `me`                                                  | `GET /api/users/me`                                     | done   |
+| `login`, `register`, `logout`                         | `POST /api/auth/login`, `POST /api/auth/register`, —    | done   |
+| `services`, `service`                                 | `GET /api/services`, `GET /api/services/{id}`           | done   |
+| `createService`, `updateService`, `deactivateService` | `POST /api/services`, `PUT`/`DELETE /api/services/{id}` | done   |
+| `staff`, `staffMember`                                | `GET /api/staff`, `GET /api/staff/{id}`                 | done   |
+| `createStaff`, `updateStaff`, `deactivateStaff`       | `POST /api/staff`, `PUT`/`DELETE /api/staff/{id}`       | done   |
+| `replaceWorkingHours`                                 | `PUT /api/staff/{id}/working-hours`                     | done   |
+| `availability`                                        | `GET /api/availability`                                 | next   |
+| `myBookings`, `booking`                               | `GET /api/bookings/me`, `GET /api/bookings/{id}`        | next   |
+| `createBooking`, `cancelBooking`                      | `POST /api/bookings`, `POST /api/bookings/{id}/cancel`  | next   |
+| `myStaffSchedule`                                     | `GET /api/staff/me/bookings`                            | next   |
+| `startCheckout`                                       | `POST /api/bookings/{id}/payment`                       | next   |
+| `completeFakeCheckout`                                | `POST /api/payments/fake/{sessionId}/complete`          | next   |
+| `askAssistant`                                        | `POST /api/assistant/book`                              | next   |
+
+`POST /api/payments/webhook` is for Stripe only and is not exposed.
+
+## Configuration
+
+See [`apps/bff/.env.example`](../apps/bff/.env.example). In development the BFF reads
+`apps/bff/.env` if it exists; GraphiQL is available at `http://localhost:4000/graphql`.
+Health check: `GET /health`.

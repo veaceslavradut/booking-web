@@ -1,6 +1,6 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import './App.css';
-import { graphqlRequest, GraphQLRequestError } from './graphql';
+import { graphqlRequest } from './graphql';
 
 type Role = 'ADMIN' | 'STAFF' | 'CUSTOMER';
 interface User {
@@ -8,51 +8,35 @@ interface User {
   email: string;
   fullName: string;
   role: Role;
-  createdAt: string;
-}
-interface AuthPayload {
-  accessToken: string;
-  tokenType: string;
-  expiresIn: number;
 }
 interface Service {
   id: string;
   name: string;
-  description?: string;
+  description: string | null;
   durationMinutes: number;
-  price: number;
-  active: boolean;
+  /** Decimal string, e.g. "30.00". */
+  price: string;
 }
 interface Staff {
   id: string;
   fullName: string;
-  active: boolean;
-  services: { id: string; name: string; durationMinutes: number }[];
+  services: { id: string; name: string }[];
   workingHours: { dayOfWeek: string; startTime: string; endTime: string }[];
 }
 
-const TOKEN_KEY = 'booking.accessToken';
-const EXPIRES_AT_KEY = 'booking.accessTokenExpiresAt';
+const USER_FIELDS = 'id email fullName role';
 
 function formField(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === 'string' ? value : '';
 }
 
-function getStoredToken() {
-  const token = localStorage.getItem(TOKEN_KEY);
-  const expiresAt = Number(localStorage.getItem(EXPIRES_AT_KEY) ?? 0);
-  if (!token || !expiresAt || expiresAt <= Date.now()) {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(EXPIRES_AT_KEY);
-    return '';
-  }
-  return token;
+function errorMessage(caught: unknown, fallback: string): string {
+  return caught instanceof Error ? caught.message : fallback;
 }
 
 export function App() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [accessToken, setAccessToken] = useState(getStoredToken);
   const [user, setUser] = useState<User | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
@@ -60,113 +44,61 @@ export function App() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    graphqlRequest<{ services: { items: Service[] } }>(
-      `query { services { items { id name description durationMinutes price active } } }`,
+    graphqlRequest<{
+      me: User | null;
+      services: { items: Service[] };
+      staff: { items: Staff[] };
+    }>(
+      `query Home {
+        me { ${USER_FIELDS} }
+        services { items { id name description durationMinutes price } }
+        staff { items { id fullName services { id name } workingHours { dayOfWeek startTime endTime } } }
+      }`,
     )
       .then((data) => {
+        setUser(data.me);
         setServices(data.services.items);
-        setError('');
-      })
-      .catch((caught: unknown) => {
-        setError(caught instanceof Error ? caught.message : 'Could not load services');
-      });
-
-    graphqlRequest<{ staff: { items: Staff[] } }>(
-      `query { staff { items { id fullName active services { id name durationMinutes } workingHours { dayOfWeek startTime endTime } } } }`,
-    )
-      .then((data) => {
         setStaff(data.staff.items);
-        setError('');
       })
       .catch((caught: unknown) => {
-        setError(caught instanceof Error ? caught.message : 'Could not load staff');
+        setError(errorMessage(caught, 'Could not load the catalog'));
       });
   }, []);
-
-  useEffect(() => {
-    if (!accessToken) return;
-    graphqlRequest<{ me: User | null }>(
-      `query Me { me { id email fullName role createdAt } }`,
-      undefined,
-      accessToken,
-    )
-      .then((data) => {
-        if (!data.me) {
-          localStorage.removeItem(TOKEN_KEY);
-          localStorage.removeItem(EXPIRES_AT_KEY);
-          setAccessToken('');
-          setUser(null);
-          return;
-        }
-        setUser(data.me);
-      })
-      .catch((caught: unknown) => {
-        if (caught instanceof GraphQLRequestError && caught.status === 401) {
-          localStorage.removeItem(TOKEN_KEY);
-          localStorage.removeItem(EXPIRES_AT_KEY);
-          setAccessToken('');
-          setUser(null);
-        } else {
-          setError('Could not verify your session. Please try again.');
-        }
-      });
-  }, [accessToken]);
-
-  useEffect(() => {
-    if (!accessToken) return;
-    const expiresAt = Number(localStorage.getItem(EXPIRES_AT_KEY) ?? 0);
-    const timeout = Math.max(0, expiresAt - Date.now());
-    const timer = window.setTimeout(() => {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(EXPIRES_AT_KEY);
-      setAccessToken('');
-      setUser(null);
-    }, timeout);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [accessToken]);
 
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     setBusy(true);
     const form = new FormData(event.currentTarget);
+    const credentials = { email: formField(form, 'email'), password: formField(form, 'password') };
     try {
       if (mode === 'login') {
-        const data = await graphqlRequest<{ login: AuthPayload }>(
-          `mutation Login($input: LoginInput!) { login(input: $input) { accessToken tokenType expiresIn } }`,
-          { input: { email: formField(form, 'email'), password: formField(form, 'password') } },
+        const data = await graphqlRequest<{ login: User }>(
+          `mutation Login($input: LoginInput!) { login(input: $input) { ${USER_FIELDS} } }`,
+          { input: credentials },
         );
-        localStorage.setItem(TOKEN_KEY, data.login.accessToken);
-        localStorage.setItem(EXPIRES_AT_KEY, String(Date.now() + data.login.expiresIn * 1000));
-        setAccessToken(data.login.accessToken);
+        setUser(data.login);
       } else {
-        await graphqlRequest<{ register: User }>(
-          `mutation Register($input: RegisterInput!) { register(input: $input) { id email fullName role createdAt } }`,
-          {
-            input: {
-              email: formField(form, 'email'),
-              password: formField(form, 'password'),
-              fullName: formField(form, 'fullName'),
-            },
-          },
+        const data = await graphqlRequest<{ register: User }>(
+          `mutation Register($input: RegisterInput!) { register(input: $input) { ${USER_FIELDS} } }`,
+          { input: { ...credentials, fullName: formField(form, 'fullName') } },
         );
-        setMode('login');
-        setError('Account created. Sign in to continue.');
+        setUser(data.register);
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Request failed');
+      setError(errorMessage(caught, 'Request failed'));
     } finally {
       setBusy(false);
     }
   }
 
-  function logout() {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(EXPIRES_AT_KEY);
-    setAccessToken('');
-    setUser(null);
+  async function logout() {
+    try {
+      await graphqlRequest<{ logout: boolean }>('mutation Logout { logout }');
+      setUser(null);
+    } catch (caught) {
+      setError(errorMessage(caught, 'Could not sign out'));
+    }
   }
 
   return (
@@ -180,7 +112,12 @@ export function App() {
           <div className="user-menu">
             <span>{user.fullName}</span>
             <span className="role">{user.role}</span>
-            <button type="button" onClick={logout}>
+            <button
+              type="button"
+              onClick={() => {
+                void logout();
+              }}
+            >
               Sign out
             </button>
           </div>
@@ -213,7 +150,11 @@ export function App() {
               Register
             </button>
           </div>
-          {error && <p className={error.startsWith('Account created') ? '' : 'error'}>{error}</p>}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
           <form
             onSubmit={(event) => {
               void submit(event);
@@ -240,7 +181,11 @@ export function App() {
         </section>
       )}
 
-      {error && user && <p className="error app-error">{error}</p>}
+      {error && user && (
+        <p className="error app-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <section>
         <div className="section-heading">
@@ -255,7 +200,7 @@ export function App() {
             <article className="catalog-card" key={service.id}>
               <div className="card-top">
                 <span className="status">Available</span>
-                <strong>{service.price.toFixed(2)} EUR</strong>
+                <strong>{service.price} EUR</strong>
               </div>
               <h3>{service.name}</h3>
               <p>

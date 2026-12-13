@@ -1,39 +1,58 @@
+interface GraphQLErrorPayload {
+  message: string;
+  extensions?: { code?: string; fieldErrors?: Record<string, string> };
+}
+
 export interface GraphQLResponse<T> {
-  data?: T;
-  errors?: { message: string }[];
+  data?: T | null;
+  errors?: GraphQLErrorPayload[];
 }
 
 export class GraphQLRequestError extends Error {
+  override readonly name = 'GraphQLRequestError';
+
   constructor(
     message: string,
-    readonly status: number,
+    /** `extensions.code` from the BFF, e.g. UNAUTHENTICATED or BAD_USER_INPUT. */
+    readonly code: string,
+    readonly fieldErrors: Record<string, string> = {},
   ) {
     super(message);
   }
 }
 
+/**
+ * Sends a GraphQL operation to the BFF. The session lives in an httpOnly cookie,
+ * so the browser attaches it automatically and this code never sees a token.
+ */
 export async function graphqlRequest<T>(
   query: string,
   variables?: Record<string, unknown>,
-  accessToken?: string,
 ): Promise<T> {
   const response = await fetch('/graphql', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    },
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables }),
   });
 
-  const body = (await response.json()) as GraphQLResponse<T>;
-  if (!response.ok || body.errors?.length) {
+  let body: GraphQLResponse<T>;
+  try {
+    body = (await response.json()) as GraphQLResponse<T>;
+  } catch {
+    throw new GraphQLRequestError(`GraphQL request failed (${response.status})`, 'NETWORK_ERROR');
+  }
+
+  const [firstError] = body.errors ?? [];
+  if (firstError) {
     throw new GraphQLRequestError(
-      body.errors?.[0]?.message ?? `GraphQL request failed (${response.status})`,
-      response.status,
+      firstError.message,
+      firstError.extensions?.code ?? 'INTERNAL_SERVER_ERROR',
+      firstError.extensions?.fieldErrors,
     );
   }
-  if (!body.data)
-    throw new GraphQLRequestError('GraphQL response did not contain data', response.status);
+  if (!response.ok || !body.data) {
+    throw new GraphQLRequestError(`GraphQL request failed (${response.status})`, 'NETWORK_ERROR');
+  }
   return body.data;
 }

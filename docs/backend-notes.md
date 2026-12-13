@@ -1,18 +1,64 @@
 # Backend integration notes
 
-## Live contract verification
-
-- Docker Compose is running the backend on `http://localhost:8080` using PostgreSQL host port `15432` because local Windows PostgreSQL already occupies `5432`.
-- The live `/v3/api-docs` document exposes 19 REST paths and was downloaded for contract inspection.
-- Demo profile data and no Stripe key: fake payment provider behavior is available locally; no credentials are required.
-
-## Known gaps
-
-- Backend `docs/backend-notes.md` does not exist in this checkout; this frontend note documents integration findings only.
-- Input record fields must remain aligned with live OpenAPI because GraphQL does not transform validation rules automatically.
-- Stripe webhook remains backend-only and must not be proxied by the BFF.
-- Assistant AI calls are optional and paid; local fallback behavior must be sufficient unless credentials are supplied by the owner.
+Findings about [booking-api](https://github.com/veaceslavradut/booking-api) that matter to the
+BFF. The backend is not changed from this repository; items under "Requests for booking-api"
+need the owner's agreement.
 
 ## Contract source
 
-The live OpenAPI document and backend controllers/DTO records were inspected. The frontend should continue to treat REST Problem Details as the source of HTTP status/detail semantics.
+- The BFF is typed from a committed snapshot of the live OpenAPI document:
+  `apps/bff/openapi/booking-api.json` (19 paths).
+- Refresh it with booking-api running: `npm run openapi:pull -w @booking-web/bff`, then
+  `npm run generate`. CI fails if the generated files are out of date with the snapshot.
+- Local stack: booking-api's `docker compose up` on `http://localhost:8080` (PostgreSQL on host
+  port `15432`, because a local PostgreSQL already uses `5432`). The demo profile seeds
+  `admin@booking.local` / `Admin123!` and `customer@booking.local` / `Customer123!` and uses the
+  fake payment provider, so no Stripe keys are needed.
+
+## Behaviour the BFF relies on
+
+- A request with an invalid or expired bearer token gets 401 even on `permitAll` endpoints
+  (login, public catalog), because the JWT filter runs first. The BFF works around it (see
+  [ADR 0001](adr/0001-session-cookie.md)).
+- Errors are RFC 7807 problem details. Bean validation failures (400) add an `errors` object
+  mapping field name to message; the BFF passes it on as `extensions.fieldErrors`.
+- `GET /api/services?includeInactive=true` and `GET /api/staff?includeInactive=true` answer 401
+  for anonymous callers rather than ignoring the flag.
+- Unknown ids answer 404; the BFF turns that into `null` for `service(id)` and `staffMember(id)`.
+- Prices are `BigDecimal` serialized as JSON numbers (`15.00` arrives as `15`); the BFF exposes
+  them as two-decimal strings (`Decimal` scalar).
+- Times of day are `LocalTime` strings with seconds (`"09:00:00"`); the BFF exposes `"HH:mm"`.
+- The Stripe webhook (`POST /api/payments/webhook`) is called by Stripe directly and is not
+  exposed through the BFF. `POST /api/payments/fake/{sessionId}/complete` exists only for the
+  fake provider.
+- Assistant AI calls are paid; booking-api falls back to a rule-based parser without credentials.
+
+## Deployment requirement: client IP behind the BFF
+
+booking-api rate-limits login and registration per client IP (`AUTH_REQUESTS_PER_MINUTE`,
+default 20) using `getRemoteAddr()`. Behind the BFF every request comes from the BFF's address,
+so all users would share one bucket. The BFF sends the browser IP in `X-Forwarded-For`; for
+booking-api to use it, run it with:
+
+```
+SERVER_FORWARD_HEADERS_STRATEGY=native
+```
+
+This is configuration only (documented in booking-api's `application.yml`). booking-api must
+then not be reachable directly from the internet, or clients could spoof the header. If the BFF
+itself runs behind a reverse proxy, set `TRUST_PROXY=true` on the BFF; it then uses the
+rightmost `X-Forwarded-For` entry (the one the proxy appended), not the client-supplied ones.
+
+## Requests for booking-api (not done; need the owner's agreement)
+
+1. **Mark required response properties in OpenAPI.** No response schema has a `required` list,
+   so generators make every field optional. The BFF works around it with
+   `--properties-required-by-default`; nullable fields such as `ServiceOfferingResponse.description`
+   would then need `nullable: true`. Fix: `@Schema(requiredMode = REQUIRED)` on record
+   components, or a springdoc `OpenApiCustomizer` that marks non-null record components as required.
+2. **Error response schemas.** `POST /api/auth/login` documents 401 and 429 with the
+   `AuthResponse` schema, but the body is a `ProblemDetail`. Declaring `ProblemDetail` for error
+   responses would make generated error types correct.
+3. **Validation runs before authorization** on some endpoints: a CUSTOMER posting an empty body
+   to `POST /api/services` gets 400 with field errors instead of 403. Minor, but it reveals the
+   request shape to callers without permission.

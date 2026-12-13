@@ -7,7 +7,9 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present",
+    "dev": "concurrently --kill-others-on-fail --names bff,web --prefix-colors magenta,cyan \"npm:dev:bff\" \"npm:dev:web\"",
+    "dev:bff": "npm run dev -w @booking-web/bff",
+    "dev:web": "npm run dev -w @booking-web/web",
     "build": "npm run build --workspaces --if-present",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc -b",
@@ -16,10 +18,13 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "generate": "npm run generate --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
+    "concurrently": "^10.1.0",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
@@ -37,7 +42,7 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [
-      "eslint --max-warnings=0 --fix",
+      "eslint --max-warnings=0 --no-warn-ignored --fix",
       "prettier --write"
     ],
     "*.{json,md,yml,yaml,css,html}": "prettier --write"

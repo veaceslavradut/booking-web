@@ -15,8 +15,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Generated code is up to date
+        run: |
+          npm run generate
+          git diff --exit-code -- apps/bff/src/clients/generated apps/bff/src/schema/generated
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run test
+      - run: npm run test:coverage
       - run: npm run build

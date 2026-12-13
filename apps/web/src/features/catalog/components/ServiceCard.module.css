@@ -37,3 +37,14 @@
   font-size: 1.125rem;
   font-weight: 700;
 }
+
+.book {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.book:hover {
+  text-decoration: underline;
+}

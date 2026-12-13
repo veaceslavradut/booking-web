@@ -12,13 +12,14 @@ describe('Header', () => {
   it('offers sign-in and registration to guests', async () => {
     renderApp('/');
 
-    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Register' })).toBeInTheDocument();
+    const banner = screen.getByRole('banner');
+    expect(await within(banner).findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    expect(within(banner).getByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(
       within(mainNav())
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Services']);
+    ).toEqual(['Services', 'Book']);
   });
 
   it('shows the links of the signed-in role', async () => {
@@ -30,7 +31,7 @@ describe('Header', () => {
       within(mainNav())
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Services', 'My bookings']);
+    ).toEqual(['Services', 'Book', 'My bookings']);
   });
 
   it('shows the admin area to admins only', async () => {
@@ -39,6 +40,7 @@ describe('Header', () => {
 
     expect(await within(mainNav()).findByRole('link', { name: 'Admin' })).toBeInTheDocument();
     expect(within(mainNav()).queryByRole('link', { name: 'My bookings' })).not.toBeInTheDocument();
+    expect(within(mainNav()).queryByRole('link', { name: 'Book' })).not.toBeInTheDocument();
   });
 
   it('signs out and returns to the guest view', async () => {

@@ -78,3 +78,78 @@ export interface UpdateStaffInputModel {
   active: boolean;
   serviceIds: readonly string[];
 }
+
+export type BookingStatus = 'PENDING_PAYMENT' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
+export type PaymentProvider = 'STRIPE' | 'FAKE';
+export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED' | 'REFUNDED';
+
+export interface StaffRefModel {
+  id: string;
+  fullName: string;
+}
+
+export interface SlotModel {
+  /** ISO-8601 with the offset of the requested zone. */
+  start: string;
+  end: string;
+  staff: StaffRefModel;
+}
+
+export interface AvailabilityModel {
+  date: string;
+  /** Zone the slot times are expressed in. */
+  timeZone: string;
+  /** Zone of the business calendar that `date` refers to. */
+  businessTimeZone: string;
+  durationMinutes: number;
+  slots: SlotModel[];
+}
+
+export interface AvailabilityArgs {
+  serviceId: string;
+  /** null or undefined: any staff member who provides the service. */
+  staffId?: string | null | undefined;
+  date: string;
+  timeZone?: string | null | undefined;
+}
+
+export interface BookingModel {
+  id: string;
+  status: BookingStatus;
+  service: { id: string; name: string };
+  staff: StaffRefModel;
+  customer: { id: string; fullName: string };
+  start: string;
+  end: string;
+  /** Two-decimal string, fixed when the booking was made. */
+  price: string;
+  /** ISO 4217, upper case. */
+  currency: string;
+  /** Until when an unpaid booking holds its slot; null once paid or cancelled. */
+  paymentDeadline: string | null;
+  createdAt: string;
+}
+
+export interface CreateBookingInputModel {
+  serviceId: string;
+  staffId: string;
+  startAt: string;
+}
+
+export interface CheckoutModel {
+  bookingId: string;
+  provider: PaymentProvider;
+  status: PaymentStatus;
+  amount: string;
+  currency: string;
+  /** Stripe's hosted payment page. Null for the fake provider, which is paid through the API. */
+  checkoutUrl: string | null;
+  expiresAt: string;
+}
+
+export interface BookingCalendarModel {
+  /** IANA zone of the business calendar. */
+  timeZone: string;
+  /** Today in that zone, "YYYY-MM-DD". */
+  today: string;
+}

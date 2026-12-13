@@ -67,3 +67,12 @@ rightmost `X-Forwarded-For` entry (the one the proxy appended), not the client-s
    BCrypt input limit). A user could register with a longer password and then never sign in. The
    web app limits both forms to 72 characters; the backend should add `@Size(max = 72)` to the
    register DTO as well.
+5. **Configurable Stripe return URLs.** `StripePaymentGateway` sets the success and cancel URLs to
+   `{PUBLIC_BASE_URL}/payment/success.html?booking={id}` and `.../payment/cancelled.html?booking={id}`,
+   which are static pages served by booking-api. With the SPA in front, customers should return to
+   the SPA, which already has `/payment/success?booking={id}` and `/payment/cancelled?booking={id}`
+   (they show the booking's real status and wait for the webhook). Proposed fix: two optional
+   settings, e.g. `PAYMENT_SUCCESS_URL` and `PAYMENT_CANCEL_URL` with a `{bookingId}` placeholder,
+   defaulting to today's static pages. `PUBLIC_BASE_URL` cannot simply point to the SPA, because it
+   also builds the fake provider's API link. Until then, Stripe mode ends on booking-api's page and
+   the customer opens "My bookings" in the SPA themselves. The fake provider is not affected.

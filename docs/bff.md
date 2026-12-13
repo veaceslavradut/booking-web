@@ -58,6 +58,7 @@ Scalar and query validation errors come from GraphQL itself and have no code.
 | `Decimal`   | Money as a string with two fraction digits: `"30.00"`. Never a float. |
 | `LocalTime` | `"HH:mm"` (booking-api sends `"HH:mm:ss"`).                           |
 | `DateTime`  | ISO-8601 instant in UTC.                                              |
+| `LocalDate` | Calendar date `"YYYY-MM-DD"`; real dates only (no `2026-02-30`).      |
 
 ## GraphQL ↔ REST
 
@@ -70,15 +71,37 @@ Scalar and query validation errors come from GraphQL itself and have no code.
 | `staff`, `staffMember`                                | `GET /api/staff`, `GET /api/staff/{id}`                 | done   |
 | `createStaff`, `updateStaff`, `deactivateStaff`       | `POST /api/staff`, `PUT`/`DELETE /api/staff/{id}`       | done   |
 | `replaceWorkingHours`                                 | `PUT /api/staff/{id}/working-hours`                     | done   |
-| `availability`                                        | `GET /api/availability`                                 | next   |
-| `myBookings`, `booking`                               | `GET /api/bookings/me`, `GET /api/bookings/{id}`        | next   |
-| `createBooking`, `cancelBooking`                      | `POST /api/bookings`, `POST /api/bookings/{id}/cancel`  | next   |
+| `bookingCalendar`                                     | `GET /api/availability` (once, to learn the zone)       | done   |
+| `availability`                                        | `GET /api/availability` (+ `GET /api/staff` for "any")  | done   |
+| `booking`                                             | `GET /api/bookings/{id}`                                | done   |
+| `myBookings`                                          | `GET /api/bookings/me`                                  | next   |
+| `createBooking`                                       | `POST /api/bookings`                                    | done   |
+| `cancelBooking`                                       | `POST /api/bookings/{id}/cancel`                        | next   |
 | `myStaffSchedule`                                     | `GET /api/staff/me/bookings`                            | next   |
-| `startCheckout`                                       | `POST /api/bookings/{id}/payment`                       | next   |
-| `completeFakeCheckout`                                | `POST /api/payments/fake/{sessionId}/complete`          | next   |
+| `startCheckout`                                       | `POST /api/bookings/{id}/payment`                       | done   |
+| `completeFakePayment`                                 | `POST /api/bookings/{id}/payment` + fake `complete`     | done   |
 | `askAssistant`                                        | `POST /api/assistant/book`                              | next   |
 
 `POST /api/payments/webhook` is for Stripe only and is not exposed.
+
+### Booking and payment notes
+
+- **Any specialist.** `availability` without `staffId` lists active staff (one page of 100),
+  keeps those who provide the service and merges their slots, one per start time (the first
+  staff member listed wins). A member who drops out meanwhile (400/404) is skipped; other errors
+  fail the query.
+- **Business calendar.** `availability.date` is a day of the salon's calendar, which can differ
+  from the browser's. `bookingCalendar` returns the business zone and "today" in it, so the date
+  picker never offers a day booking-api rejects. The zone is learned from an availability
+  response (a probe for tomorrow in UTC, which is inside the booking window in every zone) and
+  cached for an hour.
+- **Fake payments.** With the FAKE provider booking-api's checkout URL is an API endpoint
+  (`/api/payments/fake/{sessionId}/complete`), not a page. `startCheckout` returns
+  `checkoutUrl: null` for it, and `completeFakePayment(bookingId)` takes the session id from that
+  URL on the server and completes it, so the browser never handles it.
+- **Stripe.** `checkoutUrl` is Stripe's hosted page; the SPA redirects there (https only).
+  booking-api fixes the return URLs to its own static pages; see
+  [backend-notes.md](backend-notes.md) request 5.
 
 ## Configuration
 

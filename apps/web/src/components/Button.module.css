@@ -53,3 +53,17 @@
 .fullWidth {
   width: 100%;
 }
+
+.link {
+  text-decoration: none;
+}
+
+.link.primary:hover {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-contrast);
+}
+
+.link.secondary:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}

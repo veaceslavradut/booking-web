@@ -1,6 +1,6 @@
 import { Kind } from 'graphql';
 import { describe, expect, it } from 'vitest';
-import { DateTimeScalar, DecimalScalar, LocalTimeScalar } from './scalars.js';
+import { DateTimeScalar, DecimalScalar, LocalDateScalar, LocalTimeScalar } from './scalars.js';
 
 describe('Decimal scalar', () => {
   it.each([
@@ -60,5 +60,19 @@ describe('DateTime scalar', () => {
 
   it.each(['tomorrow', '2026-01-01', 'Dec 13 2026'])('rejects %j', (value) => {
     expect(() => DateTimeScalar.parseValue(value)).toThrow(/ISO-8601/);
+  });
+});
+
+describe('LocalDate scalar', () => {
+  it.each(['2026-12-14', '2028-02-29'])('accepts %s', (value) => {
+    expect(LocalDateScalar.parseValue(value)).toBe(value);
+  });
+
+  it.each(['2026-2-14', '2026-12-14T00:00', '2026-13-01'])('rejects the format of %s', (value) => {
+    expect(() => LocalDateScalar.parseValue(value)).toThrow(/YYYY-MM-DD/);
+  });
+
+  it('rejects dates that do not exist', () => {
+    expect(() => LocalDateScalar.parseValue('2026-02-30')).toThrow(/real calendar date/);
   });
 });

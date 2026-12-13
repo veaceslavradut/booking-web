@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, parsePath, RouterProvider } from 'react-router';
 import type { Client } from 'urql';
 import { AppProviders } from '../app/AppProviders';
 import { routes } from '../app/routes';
@@ -11,9 +11,9 @@ interface RenderAppOptions {
   createClient?: (options: UrqlClientOptions) => Client;
 }
 
-/** Renders the whole app (providers, layout, routes) at `path`, talking to MSW. */
+/** Renders the whole app (providers, layout, routes) at `path` (may include ?query), talking to MSW. */
 export function renderApp(path = '/', { state, createClient }: RenderAppOptions = {}) {
-  const router = createMemoryRouter(routes, { initialEntries: [{ pathname: path, state }] });
+  const router = createMemoryRouter(routes, { initialEntries: [{ ...parsePath(path), state }] });
   const user = userEvent.setup();
   const view = render(
     <AppProviders {...(createClient ? { createClient } : {})}>

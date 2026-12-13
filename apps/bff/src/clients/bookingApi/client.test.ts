@@ -54,6 +54,41 @@ describe('createBookingApi', () => {
     expect(await request?.json()).toEqual({ name: 'Haircut', durationMinutes: 45, price: 30 });
   });
 
+  it('queries availability and leaves out an absent time zone', async () => {
+    const { factory, requests } = setup(() => json({ slots: [] }));
+    const api = factory.forCaller({});
+
+    await api.getAvailability({ serviceId: 1, staffId: 2, date: '2026-12-14' });
+    await api.getAvailability({
+      serviceId: 1,
+      staffId: 2,
+      date: '2026-12-14',
+      timeZone: 'Europe/Berlin',
+    });
+
+    expect(requests.map((request) => request.url)).toEqual([
+      'http://api.test/api/availability?serviceId=1&staffId=2&date=2026-12-14',
+      'http://api.test/api/availability?serviceId=1&staffId=2&date=2026-12-14&timeZone=Europe%2FBerlin',
+    ]);
+  });
+
+  it('calls the booking and payment endpoints', async () => {
+    const { factory, requests } = setup(() => json({ id: 7 }));
+    const api = factory.forCaller({ token: 'jwt' });
+
+    await api.createBooking({ serviceId: 1, staffId: 2, startAt: '2026-12-14T09:00:00+02:00' });
+    await api.getBooking(7);
+    await api.startCheckout(7);
+    await api.completeFakeCheckout('fake_cs_1');
+
+    expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+      'POST http://api.test/api/bookings',
+      'GET http://api.test/api/bookings/7',
+      'POST http://api.test/api/bookings/7/payment',
+      'POST http://api.test/api/payments/fake/fake_cs_1/complete',
+    ]);
+  });
+
   it('resolves 204 responses without a body', async () => {
     const { factory } = setup(() => new Response(null, { status: 204 }));
 

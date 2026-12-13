@@ -15,6 +15,11 @@ export const typeDefs = /* GraphQL */ `
   scalar LocalTime
 
   """
+  Calendar date without a time zone, "YYYY-MM-DD".
+  """
+  scalar LocalDate
+
+  """
   Values of extensions.code on errors returned by this API. Not used as a field type; it
   documents the contract so clients can generate a type for it.
   """
@@ -89,6 +94,105 @@ export const typeDefs = /* GraphQL */ `
     workingHours: [WorkingHours!]!
   }
 
+  enum BookingStatus {
+    "Created and holding the slot until paymentDeadline."
+    PENDING_PAYMENT
+    CONFIRMED
+    CANCELLED
+    COMPLETED
+  }
+
+  enum PaymentProvider {
+    STRIPE
+    "Demo provider used when booking-api runs without Stripe keys. Pay with completeFakePayment."
+    FAKE
+  }
+
+  enum PaymentStatus {
+    PENDING
+    SUCCEEDED
+    FAILED
+    EXPIRED
+    REFUNDED
+  }
+
+  type StaffRef {
+    id: ID!
+    fullName: String!
+  }
+
+  type Slot {
+    "Start with the UTC offset of the requested time zone."
+    start: DateTime!
+    end: DateTime!
+    "Who is free at this time. With no staffId, the first free staff member."
+    staff: StaffRef!
+  }
+
+  type Availability {
+    "Day of the business calendar."
+    date: LocalDate!
+    "Time zone the slot times are expressed in."
+    timeZone: String!
+    "Time zone of the business calendar."
+    businessTimeZone: String!
+    durationMinutes: Int!
+    "Free slots, ordered by start; one per start time."
+    slots: [Slot!]!
+  }
+
+  type BookingCalendar {
+    "IANA time zone of the business calendar, e.g. Europe/Chisinau."
+    timeZone: String!
+    "Today in the business calendar: the first day that can be booked."
+    today: LocalDate!
+  }
+
+  type BookingServiceRef {
+    id: ID!
+    name: String!
+  }
+
+  type CustomerRef {
+    id: ID!
+    fullName: String!
+  }
+
+  type Booking {
+    id: ID!
+    status: BookingStatus!
+    service: BookingServiceRef!
+    staff: StaffRef!
+    customer: CustomerRef!
+    start: DateTime!
+    end: DateTime!
+    "Price fixed when the booking was made."
+    price: Decimal!
+    "ISO 4217 code, e.g. EUR."
+    currency: String!
+    "Until when an unpaid booking holds its slot; null once paid or cancelled."
+    paymentDeadline: DateTime
+    createdAt: DateTime!
+  }
+
+  type Checkout {
+    bookingId: ID!
+    provider: PaymentProvider!
+    status: PaymentStatus!
+    amount: Decimal!
+    currency: String!
+    "Stripe's hosted payment page; send the browser there. Null for the FAKE provider."
+    checkoutUrl: String
+    expiresAt: DateTime!
+  }
+
+  input CreateBookingInput {
+    serviceId: ID!
+    staffId: ID!
+    "Must be the start of a slot returned by availability."
+    startAt: DateTime!
+  }
+
   type PageInfo {
     "Zero-based page index."
     page: Int!
@@ -154,6 +258,15 @@ export const typeDefs = /* GraphQL */ `
     "Staff members. includeInactive requires ADMIN."
     staff(includeInactive: Boolean! = false, page: Int! = 0, size: Int! = 20): StaffPage!
     staffMember(id: ID!): Staff
+    """
+    Free slots on one day of the business calendar. Without staffId, slots of everyone who
+    provides the service. timeZone (IANA) sets the zone of the returned times.
+    """
+    availability(serviceId: ID!, staffId: ID, date: LocalDate!, timeZone: String): Availability!
+    "The business calendar, for date pickers: availability dates are business days."
+    bookingCalendar: BookingCalendar!
+    "A booking of the signed-in customer (or any booking for ADMIN/STAFF); null if not found."
+    booking(id: ID!): Booking
   }
 
   type Mutation {
@@ -171,5 +284,11 @@ export const typeDefs = /* GraphQL */ `
     deactivateStaff(id: ID!): Boolean!
     "Replaces the whole weekly schedule of a staff member."
     replaceWorkingHours(staffId: ID!, days: [WorkingHoursInput!]!): Staff!
+    "Books a slot (CUSTOMER). The booking starts as PENDING_PAYMENT and holds the slot."
+    createBooking(input: CreateBookingInput!): Booking!
+    "Opens a checkout for an unpaid booking, or returns the one still open (CUSTOMER)."
+    startCheckout(bookingId: ID!): Checkout!
+    "Pays an unpaid booking with the FAKE provider and returns the updated booking (CUSTOMER)."
+    completeFakePayment(bookingId: ID!): Booking!
   }
 `;

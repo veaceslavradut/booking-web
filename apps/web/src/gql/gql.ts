@@ -19,6 +19,14 @@ type Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      ...SessionUser\n    }\n  }\n": typeof types.LoginDocument,
     "\n  mutation Register($input: RegisterInput!) {\n    register(input: $input) {\n      ...SessionUser\n    }\n  }\n": typeof types.RegisterDocument,
     "\n  mutation Logout {\n    logout\n  }\n": typeof types.LogoutDocument,
+    "\n  query BookingStaff {\n    staff(size: 100) {\n      items {\n        id\n        fullName\n        services {\n          id\n        }\n      }\n    }\n  }\n": typeof types.BookingStaffDocument,
+    "\n  query BookingCalendar {\n    bookingCalendar {\n      timeZone\n      today\n    }\n  }\n": typeof types.BookingCalendarDocument,
+    "\n  query Availability($serviceId: ID!, $staffId: ID, $date: LocalDate!, $timeZone: String) {\n    availability(serviceId: $serviceId, staffId: $staffId, date: $date, timeZone: $timeZone) {\n      date\n      timeZone\n      businessTimeZone\n      durationMinutes\n      slots {\n        start\n        end\n        staff {\n          id\n          fullName\n        }\n      }\n    }\n  }\n": typeof types.AvailabilityDocument,
+    "\n  fragment BookingFields on Booking {\n    id\n    status\n    start\n    end\n    price\n    currency\n    paymentDeadline\n    service {\n      id\n      name\n    }\n    staff {\n      id\n      fullName\n    }\n  }\n": typeof types.BookingFieldsFragmentDoc,
+    "\n  query Booking($id: ID!) {\n    booking(id: $id) {\n      ...BookingFields\n    }\n  }\n": typeof types.BookingDocument,
+    "\n  mutation CreateBooking($input: CreateBookingInput!) {\n    createBooking(input: $input) {\n      ...BookingFields\n    }\n  }\n": typeof types.CreateBookingDocument,
+    "\n  mutation StartCheckout($bookingId: ID!) {\n    startCheckout(bookingId: $bookingId) {\n      bookingId\n      provider\n      status\n      amount\n      currency\n      checkoutUrl\n      expiresAt\n    }\n  }\n": typeof types.StartCheckoutDocument,
+    "\n  mutation CompleteFakePayment($bookingId: ID!) {\n    completeFakePayment(bookingId: $bookingId) {\n      ...BookingFields\n    }\n  }\n": typeof types.CompleteFakePaymentDocument,
     "\n  query Services($page: Int! = 0, $size: Int! = 50) {\n    services(page: $page, size: $size) {\n      items {\n        id\n        name\n        description\n        durationMinutes\n        price\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": typeof types.ServicesDocument,
 };
 const documents: Documents = {
@@ -27,6 +35,14 @@ const documents: Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      ...SessionUser\n    }\n  }\n": types.LoginDocument,
     "\n  mutation Register($input: RegisterInput!) {\n    register(input: $input) {\n      ...SessionUser\n    }\n  }\n": types.RegisterDocument,
     "\n  mutation Logout {\n    logout\n  }\n": types.LogoutDocument,
+    "\n  query BookingStaff {\n    staff(size: 100) {\n      items {\n        id\n        fullName\n        services {\n          id\n        }\n      }\n    }\n  }\n": types.BookingStaffDocument,
+    "\n  query BookingCalendar {\n    bookingCalendar {\n      timeZone\n      today\n    }\n  }\n": types.BookingCalendarDocument,
+    "\n  query Availability($serviceId: ID!, $staffId: ID, $date: LocalDate!, $timeZone: String) {\n    availability(serviceId: $serviceId, staffId: $staffId, date: $date, timeZone: $timeZone) {\n      date\n      timeZone\n      businessTimeZone\n      durationMinutes\n      slots {\n        start\n        end\n        staff {\n          id\n          fullName\n        }\n      }\n    }\n  }\n": types.AvailabilityDocument,
+    "\n  fragment BookingFields on Booking {\n    id\n    status\n    start\n    end\n    price\n    currency\n    paymentDeadline\n    service {\n      id\n      name\n    }\n    staff {\n      id\n      fullName\n    }\n  }\n": types.BookingFieldsFragmentDoc,
+    "\n  query Booking($id: ID!) {\n    booking(id: $id) {\n      ...BookingFields\n    }\n  }\n": types.BookingDocument,
+    "\n  mutation CreateBooking($input: CreateBookingInput!) {\n    createBooking(input: $input) {\n      ...BookingFields\n    }\n  }\n": types.CreateBookingDocument,
+    "\n  mutation StartCheckout($bookingId: ID!) {\n    startCheckout(bookingId: $bookingId) {\n      bookingId\n      provider\n      status\n      amount\n      currency\n      checkoutUrl\n      expiresAt\n    }\n  }\n": types.StartCheckoutDocument,
+    "\n  mutation CompleteFakePayment($bookingId: ID!) {\n    completeFakePayment(bookingId: $bookingId) {\n      ...BookingFields\n    }\n  }\n": types.CompleteFakePaymentDocument,
     "\n  query Services($page: Int! = 0, $size: Int! = 50) {\n    services(page: $page, size: $size) {\n      items {\n        id\n        name\n        description\n        durationMinutes\n        price\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n": types.ServicesDocument,
 };
 
@@ -64,6 +80,38 @@ export function graphql(source: "\n  mutation Register($input: RegisterInput!) {
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation Logout {\n    logout\n  }\n"): (typeof documents)["\n  mutation Logout {\n    logout\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query BookingStaff {\n    staff(size: 100) {\n      items {\n        id\n        fullName\n        services {\n          id\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query BookingStaff {\n    staff(size: 100) {\n      items {\n        id\n        fullName\n        services {\n          id\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query BookingCalendar {\n    bookingCalendar {\n      timeZone\n      today\n    }\n  }\n"): (typeof documents)["\n  query BookingCalendar {\n    bookingCalendar {\n      timeZone\n      today\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Availability($serviceId: ID!, $staffId: ID, $date: LocalDate!, $timeZone: String) {\n    availability(serviceId: $serviceId, staffId: $staffId, date: $date, timeZone: $timeZone) {\n      date\n      timeZone\n      businessTimeZone\n      durationMinutes\n      slots {\n        start\n        end\n        staff {\n          id\n          fullName\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query Availability($serviceId: ID!, $staffId: ID, $date: LocalDate!, $timeZone: String) {\n    availability(serviceId: $serviceId, staffId: $staffId, date: $date, timeZone: $timeZone) {\n      date\n      timeZone\n      businessTimeZone\n      durationMinutes\n      slots {\n        start\n        end\n        staff {\n          id\n          fullName\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment BookingFields on Booking {\n    id\n    status\n    start\n    end\n    price\n    currency\n    paymentDeadline\n    service {\n      id\n      name\n    }\n    staff {\n      id\n      fullName\n    }\n  }\n"): (typeof documents)["\n  fragment BookingFields on Booking {\n    id\n    status\n    start\n    end\n    price\n    currency\n    paymentDeadline\n    service {\n      id\n      name\n    }\n    staff {\n      id\n      fullName\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Booking($id: ID!) {\n    booking(id: $id) {\n      ...BookingFields\n    }\n  }\n"): (typeof documents)["\n  query Booking($id: ID!) {\n    booking(id: $id) {\n      ...BookingFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateBooking($input: CreateBookingInput!) {\n    createBooking(input: $input) {\n      ...BookingFields\n    }\n  }\n"): (typeof documents)["\n  mutation CreateBooking($input: CreateBookingInput!) {\n    createBooking(input: $input) {\n      ...BookingFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation StartCheckout($bookingId: ID!) {\n    startCheckout(bookingId: $bookingId) {\n      bookingId\n      provider\n      status\n      amount\n      currency\n      checkoutUrl\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  mutation StartCheckout($bookingId: ID!) {\n    startCheckout(bookingId: $bookingId) {\n      bookingId\n      provider\n      status\n      amount\n      currency\n      checkoutUrl\n      expiresAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CompleteFakePayment($bookingId: ID!) {\n    completeFakePayment(bookingId: $bookingId) {\n      ...BookingFields\n    }\n  }\n"): (typeof documents)["\n  mutation CompleteFakePayment($bookingId: ID!) {\n    completeFakePayment(bookingId: $bookingId) {\n      ...BookingFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

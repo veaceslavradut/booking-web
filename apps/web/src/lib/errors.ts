@@ -42,7 +42,15 @@ function isRecordOfStrings(value: unknown): value is Record<string, string> {
   );
 }
 
-export function toAppError(error: CombinedError): AppError {
+/** Maps a failed operation; `undefined` (no data and no error) becomes a generic failure. */
+export function toAppError(error: CombinedError | undefined): AppError {
+  if (!error) {
+    return {
+      code: 'INTERNAL_SERVER_ERROR',
+      message: FRIENDLY_MESSAGES.INTERNAL_SERVER_ERROR ?? '',
+      fieldErrors: {},
+    };
+  }
   if (error.networkError || error.graphQLErrors.length === 0) {
     return {
       code: 'NETWORK_ERROR',

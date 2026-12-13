@@ -6,8 +6,12 @@ import { useAuth } from '../features/auth/authContext';
 import type { Role } from '../features/auth/types';
 import styles from './Header.module.css';
 
-const NAV_ITEMS: readonly { to: string; label: string; roles: readonly Role[] | 'all' }[] = [
+/** 'guest' means signed out. */
+type Audience = Role | 'guest';
+
+const NAV_ITEMS: readonly { to: string; label: string; roles: readonly Audience[] | 'all' }[] = [
   { to: '/', label: 'Services', roles: 'all' },
+  { to: '/book', label: 'Book', roles: ['guest', 'CUSTOMER'] },
   { to: '/bookings', label: 'My bookings', roles: ['CUSTOMER'] },
   { to: '/schedule', label: 'Schedule', roles: ['STAFF'] },
   { to: '/admin', label: 'Admin', roles: ['ADMIN'] },
@@ -22,9 +26,8 @@ export function Header() {
   const { user } = auth;
   const [signingOut, setSigningOut] = useState(false);
 
-  const items = NAV_ITEMS.filter(
-    (item) => item.roles === 'all' || (user !== null && item.roles.includes(user.role)),
-  );
+  const audience: Audience = user?.role ?? 'guest';
+  const items = NAV_ITEMS.filter((item) => item.roles === 'all' || item.roles.includes(audience));
 
   async function signOut() {
     setSigningOut(true);

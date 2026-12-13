@@ -16,6 +16,19 @@ export type StaffPageDto = Schemas['PageResponseStaffResponse'];
 export type CreateStaffDto = Schemas['CreateStaffRequest'];
 export type UpdateStaffDto = Schemas['UpdateStaffRequest'];
 export type WeeklyScheduleDto = Schemas['WeeklyScheduleRequest'];
+export type AvailabilityDto = Schemas['AvailabilityResponse'];
+export type BookingDto = Schemas['BookingResponse'];
+export type CreateBookingDto = Schemas['CreateBookingRequest'];
+export type CheckoutDto = Schemas['CheckoutResponse'];
+
+export interface AvailabilityQuery {
+  serviceId: number;
+  staffId: number;
+  /** Business calendar day, "YYYY-MM-DD". */
+  date: string;
+  /** IANA zone to express the slots in; booking-api defaults to the business zone. */
+  timeZone?: string | undefined;
+}
 
 export interface ListQuery {
   includeInactive: boolean;
@@ -39,6 +52,13 @@ export interface BookingApi {
   updateStaff(id: number, body: UpdateStaffDto): Promise<StaffDto>;
   deactivateStaff(id: number): Promise<void>;
   replaceWorkingHours(staffId: number, body: WeeklyScheduleDto): Promise<StaffDto>;
+  getAvailability(query: AvailabilityQuery): Promise<AvailabilityDto>;
+  createBooking(body: CreateBookingDto): Promise<BookingDto>;
+  getBooking(id: number): Promise<BookingDto>;
+  /** Opens a checkout for the booking, or returns the one that is still open. */
+  startCheckout(bookingId: number): Promise<CheckoutDto>;
+  /** Fake provider only: simulates a successful payment of the checkout session. */
+  completeFakeCheckout(sessionId: string): Promise<CheckoutDto>;
 }
 
 export interface CallerContext {
@@ -139,6 +159,25 @@ export function createBookingApi(options: BookingApiOptions): BookingApiFactory 
         replaceWorkingHours: (staffId, body) =>
           json(() =>
             client.PUT('/api/staff/{id}/working-hours', { ...init(), ...byId(staffId), body }),
+          ),
+        getAvailability: ({ timeZone, ...query }) =>
+          json(() =>
+            client.GET('/api/availability', {
+              ...init(),
+              params: { query: { ...query, ...(timeZone ? { timeZone } : {}) } },
+            }),
+          ),
+        createBooking: (body) => json(() => client.POST('/api/bookings', { ...init(), body })),
+        getBooking: (id) =>
+          json(() => client.GET('/api/bookings/{id}', { ...init(), ...byId(id) })),
+        startCheckout: (bookingId) =>
+          json(() => client.POST('/api/bookings/{id}/payment', { ...init(), ...byId(bookingId) })),
+        completeFakeCheckout: (sessionId) =>
+          json(() =>
+            client.POST('/api/payments/fake/{sessionId}/complete', {
+              ...init(),
+              params: { path: { sessionId } },
+            }),
           ),
       };
     },

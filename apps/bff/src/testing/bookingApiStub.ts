@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 import type {
   AuthDto,
+  AvailabilityDto,
+  BookingDto,
+  CheckoutDto,
   BookingApi,
   BookingApiFactory,
   CallerContext,
@@ -45,6 +48,50 @@ export const staffDto = (overrides: Partial<StaffDto> = {}): StaffDto => ({
   ...overrides,
 });
 
+export const availabilityDto = (overrides: Partial<AvailabilityDto> = {}): AvailabilityDto => ({
+  serviceId: 1,
+  staffId: 1,
+  date: '2026-12-14',
+  businessTimeZone: 'Europe/Chisinau',
+  timeZone: 'Europe/Chisinau',
+  durationMinutes: 45,
+  slots: [
+    { start: '2026-12-14T09:00:00+02:00', end: '2026-12-14T09:45:00+02:00' },
+    { start: '2026-12-14T09:15:00+02:00', end: '2026-12-14T10:00:00+02:00' },
+  ],
+  ...overrides,
+});
+
+export const bookingDto = (overrides: Partial<BookingDto> = {}): BookingDto => ({
+  id: 7,
+  status: 'PENDING_PAYMENT',
+  serviceId: 1,
+  serviceName: 'Haircut',
+  staffId: 1,
+  staffName: 'Anna Novak',
+  customerId: 4,
+  customerName: 'Demo Customer',
+  start: '2026-12-14T09:00:00+02:00',
+  end: '2026-12-14T09:45:00+02:00',
+  price: 30,
+  currency: 'eur',
+  paymentDeadline: '2026-12-13T14:40:00Z',
+  createdAt: '2026-12-13T14:25:00Z',
+  ...overrides,
+});
+
+export const checkoutDto = (overrides: Partial<CheckoutDto> = {}): CheckoutDto => ({
+  paymentId: 3,
+  bookingId: 7,
+  provider: 'FAKE',
+  status: 'PENDING',
+  amount: 30,
+  currency: 'eur',
+  checkoutUrl: 'http://localhost:8080/api/payments/fake/fake_cs_abc-123/complete',
+  expiresAt: '2026-12-13T15:25:00Z',
+  ...overrides,
+});
+
 export const httpFailure = (
   status: number,
   detail = `HTTP ${status}`,
@@ -70,6 +117,11 @@ export function stubBookingApi(overrides: Partial<BookingApi> = {}): BookingApi 
     updateStaff: notStubbed('updateStaff'),
     deactivateStaff: notStubbed('deactivateStaff'),
     replaceWorkingHours: notStubbed('replaceWorkingHours'),
+    getAvailability: notStubbed('getAvailability'),
+    createBooking: notStubbed('createBooking'),
+    getBooking: notStubbed('getBooking'),
+    startCheckout: notStubbed('startCheckout'),
+    completeFakeCheckout: notStubbed('completeFakeCheckout'),
     ...overrides,
   };
 }

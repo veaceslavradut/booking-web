@@ -14,8 +14,81 @@ export type Scalars = {
   DateTime: { input: string; output: string; }
   /** Money amount as a string with two fraction digits, e.g. "30.00". Never a float. */
   Decimal: { input: string; output: string; }
+  /** Calendar date without a time zone, "YYYY-MM-DD". */
+  LocalDate: { input: string; output: string; }
   /** Wall-clock time in 24-hour "HH:mm" format, e.g. "09:30". */
   LocalTime: { input: string; output: string; }
+};
+
+export type Availability = {
+  __typename?: 'Availability';
+  /** Time zone of the business calendar. */
+  businessTimeZone: Scalars['String']['output'];
+  /** Day of the business calendar. */
+  date: Scalars['LocalDate']['output'];
+  durationMinutes: Scalars['Int']['output'];
+  /** Free slots, ordered by start; one per start time. */
+  slots: Array<Slot>;
+  /** Time zone the slot times are expressed in. */
+  timeZone: Scalars['String']['output'];
+};
+
+export type Booking = {
+  __typename?: 'Booking';
+  createdAt: Scalars['DateTime']['output'];
+  /** ISO 4217 code, e.g. EUR. */
+  currency: Scalars['String']['output'];
+  customer: CustomerRef;
+  end: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  /** Until when an unpaid booking holds its slot; null once paid or cancelled. */
+  paymentDeadline?: Maybe<Scalars['DateTime']['output']>;
+  /** Price fixed when the booking was made. */
+  price: Scalars['Decimal']['output'];
+  service: BookingServiceRef;
+  staff: StaffRef;
+  start: Scalars['DateTime']['output'];
+  status: BookingStatus;
+};
+
+export type BookingCalendar = {
+  __typename?: 'BookingCalendar';
+  /** IANA time zone of the business calendar, e.g. Europe/Chisinau. */
+  timeZone: Scalars['String']['output'];
+  /** Today in the business calendar: the first day that can be booked. */
+  today: Scalars['LocalDate']['output'];
+};
+
+export type BookingServiceRef = {
+  __typename?: 'BookingServiceRef';
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type BookingStatus =
+  | 'CANCELLED'
+  | 'COMPLETED'
+  | 'CONFIRMED'
+  /** Created and holding the slot until paymentDeadline. */
+  | 'PENDING_PAYMENT';
+
+export type Checkout = {
+  __typename?: 'Checkout';
+  amount: Scalars['Decimal']['output'];
+  bookingId: Scalars['ID']['output'];
+  /** Stripe's hosted payment page; send the browser there. Null for the FAKE provider. */
+  checkoutUrl?: Maybe<Scalars['String']['output']>;
+  currency: Scalars['String']['output'];
+  expiresAt: Scalars['DateTime']['output'];
+  provider: PaymentProvider;
+  status: PaymentStatus;
+};
+
+export type CreateBookingInput = {
+  serviceId: Scalars['ID']['input'];
+  staffId: Scalars['ID']['input'];
+  /** Must be the start of a slot returned by availability. */
+  startAt: Scalars['DateTime']['input'];
 };
 
 export type CreateStaffInput = {
@@ -23,6 +96,12 @@ export type CreateStaffInput = {
   fullName: Scalars['String']['input'];
   password: Scalars['String']['input'];
   serviceIds: Array<Scalars['ID']['input']>;
+};
+
+export type CustomerRef = {
+  __typename?: 'CustomerRef';
+  fullName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
 };
 
 export type DayOfWeek =
@@ -62,6 +141,10 @@ export type LoginInput = {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  /** Pays an unpaid booking with the FAKE provider and returns the updated booking (CUSTOMER). */
+  completeFakePayment: Booking;
+  /** Books a slot (CUSTOMER). The booking starts as PENDING_PAYMENT and holds the slot. */
+  createBooking: Booking;
   createService: Service;
   createStaff: Staff;
   deactivateService: Scalars['Boolean']['output'];
@@ -74,8 +157,20 @@ export type Mutation = {
   register: User;
   /** Replaces the whole weekly schedule of a staff member. */
   replaceWorkingHours: Staff;
+  /** Opens a checkout for an unpaid booking, or returns the one still open (CUSTOMER). */
+  startCheckout: Checkout;
   updateService: Service;
   updateStaff: Staff;
+};
+
+
+export type MutationCompleteFakePaymentArgs = {
+  bookingId: Scalars['ID']['input'];
+};
+
+
+export type MutationCreateBookingArgs = {
+  input: CreateBookingInput;
 };
 
 
@@ -115,6 +210,11 @@ export type MutationReplaceWorkingHoursArgs = {
 };
 
 
+export type MutationStartCheckoutArgs = {
+  bookingId: Scalars['ID']['input'];
+};
+
+
 export type MutationUpdateServiceArgs = {
   id: Scalars['ID']['input'];
   input: ServiceInput;
@@ -135,8 +235,29 @@ export type PageInfo = {
   totalPages: Scalars['Int']['output'];
 };
 
+export type PaymentProvider =
+  /** Demo provider used when booking-api runs without Stripe keys. Pay with completeFakePayment. */
+  | 'FAKE'
+  | 'STRIPE';
+
+export type PaymentStatus =
+  | 'EXPIRED'
+  | 'FAILED'
+  | 'PENDING'
+  | 'REFUNDED'
+  | 'SUCCEEDED';
+
 export type Query = {
   __typename?: 'Query';
+  /**
+   * Free slots on one day of the business calendar. Without staffId, slots of everyone who
+   * provides the service. timeZone (IANA) sets the zone of the returned times.
+   */
+  availability: Availability;
+  /** A booking of the signed-in customer (or any booking for ADMIN/STAFF); null if not found. */
+  booking?: Maybe<Booking>;
+  /** The business calendar, for date pickers: availability dates are business days. */
+  bookingCalendar: BookingCalendar;
   /** The signed-in user, or null for guests and expired sessions. */
   me?: Maybe<User>;
   service?: Maybe<Service>;
@@ -145,6 +266,19 @@ export type Query = {
   /** Staff members. includeInactive requires ADMIN. */
   staff: StaffPage;
   staffMember?: Maybe<Staff>;
+};
+
+
+export type QueryAvailabilityArgs = {
+  date: Scalars['LocalDate']['input'];
+  serviceId: Scalars['ID']['input'];
+  staffId?: InputMaybe<Scalars['ID']['input']>;
+  timeZone?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryBookingArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -213,6 +347,15 @@ export type ServiceSummary = {
   name: Scalars['String']['output'];
 };
 
+export type Slot = {
+  __typename?: 'Slot';
+  end: Scalars['DateTime']['output'];
+  /** Who is free at this time. With no staffId, the first free staff member. */
+  staff: StaffRef;
+  /** Start with the UTC offset of the requested time zone. */
+  start: Scalars['DateTime']['output'];
+};
+
 export type Staff = {
   __typename?: 'Staff';
   active: Scalars['Boolean']['output'];
@@ -226,6 +369,12 @@ export type StaffPage = {
   __typename?: 'StaffPage';
   items: Array<Staff>;
   pageInfo: PageInfo;
+};
+
+export type StaffRef = {
+  __typename?: 'StaffRef';
+  fullName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
 };
 
 export type UpdateStaffInput = {
@@ -329,18 +478,29 @@ export type DirectiveResolverFn<TResult = Record<PropertyKey, never>, TParent = 
 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = {
+  Availability: ResolverTypeWrapper<Availability>;
+  Booking: ResolverTypeWrapper<Booking>;
+  BookingCalendar: ResolverTypeWrapper<BookingCalendar>;
+  BookingServiceRef: ResolverTypeWrapper<BookingServiceRef>;
+  BookingStatus: BookingStatus;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
+  Checkout: ResolverTypeWrapper<Checkout>;
+  CreateBookingInput: CreateBookingInput;
   CreateStaffInput: CreateStaffInput;
+  CustomerRef: ResolverTypeWrapper<CustomerRef>;
   DateTime: ResolverTypeWrapper<Scalars['DateTime']['output']>;
   DayOfWeek: DayOfWeek;
   Decimal: ResolverTypeWrapper<Scalars['Decimal']['output']>;
   ErrorCode: ErrorCode;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
+  LocalDate: ResolverTypeWrapper<Scalars['LocalDate']['output']>;
   LocalTime: ResolverTypeWrapper<Scalars['LocalTime']['output']>;
   LoginInput: LoginInput;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   PageInfo: ResolverTypeWrapper<PageInfo>;
+  PaymentProvider: PaymentProvider;
+  PaymentStatus: PaymentStatus;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   RegisterInput: RegisterInput;
   Role: Role;
@@ -348,8 +508,10 @@ export type ResolversTypes = {
   ServiceInput: ServiceInput;
   ServicePage: ResolverTypeWrapper<ServicePage>;
   ServiceSummary: ResolverTypeWrapper<ServiceSummary>;
+  Slot: ResolverTypeWrapper<Slot>;
   Staff: ResolverTypeWrapper<Staff>;
   StaffPage: ResolverTypeWrapper<StaffPage>;
+  StaffRef: ResolverTypeWrapper<StaffRef>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   UpdateStaffInput: UpdateStaffInput;
   User: ResolverTypeWrapper<User>;
@@ -359,12 +521,20 @@ export type ResolversTypes = {
 
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = {
+  Availability: Availability;
+  Booking: Booking;
+  BookingCalendar: BookingCalendar;
+  BookingServiceRef: BookingServiceRef;
   Boolean: Scalars['Boolean']['output'];
+  Checkout: Checkout;
+  CreateBookingInput: CreateBookingInput;
   CreateStaffInput: CreateStaffInput;
+  CustomerRef: CustomerRef;
   DateTime: Scalars['DateTime']['output'];
   Decimal: Scalars['Decimal']['output'];
   ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
+  LocalDate: Scalars['LocalDate']['output'];
   LocalTime: Scalars['LocalTime']['output'];
   LoginInput: LoginInput;
   Mutation: Record<PropertyKey, never>;
@@ -375,13 +545,62 @@ export type ResolversParentTypes = {
   ServiceInput: ServiceInput;
   ServicePage: ServicePage;
   ServiceSummary: ServiceSummary;
+  Slot: Slot;
   Staff: Staff;
   StaffPage: StaffPage;
+  StaffRef: StaffRef;
   String: Scalars['String']['output'];
   UpdateStaffInput: UpdateStaffInput;
   User: User;
   WorkingHours: WorkingHours;
   WorkingHoursInput: WorkingHoursInput;
+};
+
+export type AvailabilityResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Availability'] = ResolversParentTypes['Availability']> = {
+  businessTimeZone?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['LocalDate'], ParentType, ContextType>;
+  durationMinutes?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  slots?: Resolver<Array<ResolversTypes['Slot']>, ParentType, ContextType>;
+  timeZone?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type BookingResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Booking'] = ResolversParentTypes['Booking']> = {
+  createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  currency?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  customer?: Resolver<ResolversTypes['CustomerRef'], ParentType, ContextType>;
+  end?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  paymentDeadline?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  price?: Resolver<ResolversTypes['Decimal'], ParentType, ContextType>;
+  service?: Resolver<ResolversTypes['BookingServiceRef'], ParentType, ContextType>;
+  staff?: Resolver<ResolversTypes['StaffRef'], ParentType, ContextType>;
+  start?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['BookingStatus'], ParentType, ContextType>;
+};
+
+export type BookingCalendarResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['BookingCalendar'] = ResolversParentTypes['BookingCalendar']> = {
+  timeZone?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  today?: Resolver<ResolversTypes['LocalDate'], ParentType, ContextType>;
+};
+
+export type BookingServiceRefResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['BookingServiceRef'] = ResolversParentTypes['BookingServiceRef']> = {
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type CheckoutResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Checkout'] = ResolversParentTypes['Checkout']> = {
+  amount?: Resolver<ResolversTypes['Decimal'], ParentType, ContextType>;
+  bookingId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  checkoutUrl?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  currency?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  expiresAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  provider?: Resolver<ResolversTypes['PaymentProvider'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['PaymentStatus'], ParentType, ContextType>;
+};
+
+export type CustomerRefResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CustomerRef'] = ResolversParentTypes['CustomerRef']> = {
+  fullName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
 export interface DateTimeScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['DateTime'], any> {
@@ -392,11 +611,17 @@ export interface DecimalScalarConfig extends GraphQLScalarTypeConfig<ResolversTy
   name: 'Decimal';
 }
 
+export interface LocalDateScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['LocalDate'], any> {
+  name: 'LocalDate';
+}
+
 export interface LocalTimeScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['LocalTime'], any> {
   name: 'LocalTime';
 }
 
 export type MutationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
+  completeFakePayment?: Resolver<ResolversTypes['Booking'], ParentType, ContextType, RequireFields<MutationCompleteFakePaymentArgs, 'bookingId'>>;
+  createBooking?: Resolver<ResolversTypes['Booking'], ParentType, ContextType, RequireFields<MutationCreateBookingArgs, 'input'>>;
   createService?: Resolver<ResolversTypes['Service'], ParentType, ContextType, RequireFields<MutationCreateServiceArgs, 'input'>>;
   createStaff?: Resolver<ResolversTypes['Staff'], ParentType, ContextType, RequireFields<MutationCreateStaffArgs, 'input'>>;
   deactivateService?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeactivateServiceArgs, 'id'>>;
@@ -405,6 +630,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   logout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   register?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationRegisterArgs, 'input'>>;
   replaceWorkingHours?: Resolver<ResolversTypes['Staff'], ParentType, ContextType, RequireFields<MutationReplaceWorkingHoursArgs, 'days' | 'staffId'>>;
+  startCheckout?: Resolver<ResolversTypes['Checkout'], ParentType, ContextType, RequireFields<MutationStartCheckoutArgs, 'bookingId'>>;
   updateService?: Resolver<ResolversTypes['Service'], ParentType, ContextType, RequireFields<MutationUpdateServiceArgs, 'id' | 'input'>>;
   updateStaff?: Resolver<ResolversTypes['Staff'], ParentType, ContextType, RequireFields<MutationUpdateStaffArgs, 'id' | 'input'>>;
 };
@@ -417,6 +643,9 @@ export type PageInfoResolvers<ContextType = GraphQLContext, ParentType extends R
 };
 
 export type QueryResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = {
+  availability?: Resolver<ResolversTypes['Availability'], ParentType, ContextType, RequireFields<QueryAvailabilityArgs, 'date' | 'serviceId'>>;
+  booking?: Resolver<Maybe<ResolversTypes['Booking']>, ParentType, ContextType, RequireFields<QueryBookingArgs, 'id'>>;
+  bookingCalendar?: Resolver<ResolversTypes['BookingCalendar'], ParentType, ContextType>;
   me?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   service?: Resolver<Maybe<ResolversTypes['Service']>, ParentType, ContextType, RequireFields<QueryServiceArgs, 'id'>>;
   services?: Resolver<ResolversTypes['ServicePage'], ParentType, ContextType, RequireFields<QueryServicesArgs, 'includeInactive' | 'page' | 'size'>>;
@@ -444,6 +673,12 @@ export type ServiceSummaryResolvers<ContextType = GraphQLContext, ParentType ext
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
+export type SlotResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Slot'] = ResolversParentTypes['Slot']> = {
+  end?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  staff?: Resolver<ResolversTypes['StaffRef'], ParentType, ContextType>;
+  start?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+};
+
 export type StaffResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Staff'] = ResolversParentTypes['Staff']> = {
   active?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   fullName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -455,6 +690,11 @@ export type StaffResolvers<ContextType = GraphQLContext, ParentType extends Reso
 export type StaffPageResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['StaffPage'] = ResolversParentTypes['StaffPage']> = {
   items?: Resolver<Array<ResolversTypes['Staff']>, ParentType, ContextType>;
   pageInfo?: Resolver<ResolversTypes['PageInfo'], ParentType, ContextType>;
+};
+
+export type StaffRefResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['StaffRef'] = ResolversParentTypes['StaffRef']> = {
+  fullName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
 export type UserResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['User'] = ResolversParentTypes['User']> = {
@@ -472,8 +712,15 @@ export type WorkingHoursResolvers<ContextType = GraphQLContext, ParentType exten
 };
 
 export type Resolvers<ContextType = GraphQLContext> = {
+  Availability?: AvailabilityResolvers<ContextType>;
+  Booking?: BookingResolvers<ContextType>;
+  BookingCalendar?: BookingCalendarResolvers<ContextType>;
+  BookingServiceRef?: BookingServiceRefResolvers<ContextType>;
+  Checkout?: CheckoutResolvers<ContextType>;
+  CustomerRef?: CustomerRefResolvers<ContextType>;
   DateTime?: GraphQLScalarType;
   Decimal?: GraphQLScalarType;
+  LocalDate?: GraphQLScalarType;
   LocalTime?: GraphQLScalarType;
   Mutation?: MutationResolvers<ContextType>;
   PageInfo?: PageInfoResolvers<ContextType>;
@@ -481,8 +728,10 @@ export type Resolvers<ContextType = GraphQLContext> = {
   Service?: ServiceResolvers<ContextType>;
   ServicePage?: ServicePageResolvers<ContextType>;
   ServiceSummary?: ServiceSummaryResolvers<ContextType>;
+  Slot?: SlotResolvers<ContextType>;
   Staff?: StaffResolvers<ContextType>;
   StaffPage?: StaffPageResolvers<ContextType>;
+  StaffRef?: StaffRefResolvers<ContextType>;
   User?: UserResolvers<ContextType>;
   WorkingHours?: WorkingHoursResolvers<ContextType>;
 };

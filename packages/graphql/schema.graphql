@@ -1,8 +1,94 @@
+type Availability {
+  """Time zone of the business calendar."""
+  businessTimeZone: String!
+
+  """Day of the business calendar."""
+  date: LocalDate!
+  durationMinutes: Int!
+
+  """Free slots, ordered by start; one per start time."""
+  slots: [Slot!]!
+
+  """Time zone the slot times are expressed in."""
+  timeZone: String!
+}
+
+type Booking {
+  createdAt: DateTime!
+
+  """ISO 4217 code, e.g. EUR."""
+  currency: String!
+  customer: CustomerRef!
+  end: DateTime!
+  id: ID!
+
+  """
+  Until when an unpaid booking holds its slot; null once paid or cancelled.
+  """
+  paymentDeadline: DateTime
+
+  """Price fixed when the booking was made."""
+  price: Decimal!
+  service: BookingServiceRef!
+  staff: StaffRef!
+  start: DateTime!
+  status: BookingStatus!
+}
+
+type BookingCalendar {
+  """IANA time zone of the business calendar, e.g. Europe/Chisinau."""
+  timeZone: String!
+
+  """Today in the business calendar: the first day that can be booked."""
+  today: LocalDate!
+}
+
+type BookingServiceRef {
+  id: ID!
+  name: String!
+}
+
+enum BookingStatus {
+  CANCELLED
+  COMPLETED
+  CONFIRMED
+
+  """Created and holding the slot until paymentDeadline."""
+  PENDING_PAYMENT
+}
+
+type Checkout {
+  amount: Decimal!
+  bookingId: ID!
+
+  """
+  Stripe's hosted payment page; send the browser there. Null for the FAKE provider.
+  """
+  checkoutUrl: String
+  currency: String!
+  expiresAt: DateTime!
+  provider: PaymentProvider!
+  status: PaymentStatus!
+}
+
+input CreateBookingInput {
+  serviceId: ID!
+  staffId: ID!
+
+  """Must be the start of a slot returned by availability."""
+  startAt: DateTime!
+}
+
 input CreateStaffInput {
   email: String!
   fullName: String!
   password: String!
   serviceIds: [ID!]!
+}
+
+type CustomerRef {
+  fullName: String!
+  id: ID!
 }
 
 """ISO-8601 instant in UTC, e.g. "2026-12-13T14:25:04Z"."""
@@ -56,6 +142,9 @@ enum ErrorCode {
   UNAUTHENTICATED
 }
 
+"""Calendar date without a time zone, "YYYY-MM-DD"."""
+scalar LocalDate
+
 """Wall-clock time in 24-hour "HH:mm" format, e.g. "09:30"."""
 scalar LocalTime
 
@@ -65,6 +154,15 @@ input LoginInput {
 }
 
 type Mutation {
+  """
+  Pays an unpaid booking with the FAKE provider and returns the updated booking (CUSTOMER).
+  """
+  completeFakePayment(bookingId: ID!): Booking!
+
+  """
+  Books a slot (CUSTOMER). The booking starts as PENDING_PAYMENT and holds the slot.
+  """
+  createBooking(input: CreateBookingInput!): Booking!
   createService(input: ServiceInput!): Service!
   createStaff(input: CreateStaffInput!): Staff!
   deactivateService(id: ID!): Boolean!
@@ -81,6 +179,11 @@ type Mutation {
 
   """Replaces the whole weekly schedule of a staff member."""
   replaceWorkingHours(days: [WorkingHoursInput!]!, staffId: ID!): Staff!
+
+  """
+  Opens a checkout for an unpaid booking, or returns the one still open (CUSTOMER).
+  """
+  startCheckout(bookingId: ID!): Checkout!
   updateService(id: ID!, input: ServiceInput!): Service!
   updateStaff(id: ID!, input: UpdateStaffInput!): Staff!
 }
@@ -93,7 +196,39 @@ type PageInfo {
   totalPages: Int!
 }
 
+enum PaymentProvider {
+  """
+  Demo provider used when booking-api runs without Stripe keys. Pay with completeFakePayment.
+  """
+  FAKE
+  STRIPE
+}
+
+enum PaymentStatus {
+  EXPIRED
+  FAILED
+  PENDING
+  REFUNDED
+  SUCCEEDED
+}
+
 type Query {
+  """
+  Free slots on one day of the business calendar. Without staffId, slots of everyone who
+  provides the service. timeZone (IANA) sets the zone of the returned times.
+  """
+  availability(date: LocalDate!, serviceId: ID!, staffId: ID, timeZone: String): Availability!
+
+  """
+  A booking of the signed-in customer (or any booking for ADMIN/STAFF); null if not found.
+  """
+  booking(id: ID!): Booking
+
+  """
+  The business calendar, for date pickers: availability dates are business days.
+  """
+  bookingCalendar: BookingCalendar!
+
   """The signed-in user, or null for guests and expired sessions."""
   me: User
   service(id: ID!): Service
@@ -146,6 +281,18 @@ type ServiceSummary {
   name: String!
 }
 
+type Slot {
+  end: DateTime!
+
+  """
+  Who is free at this time. With no staffId, the first free staff member.
+  """
+  staff: StaffRef!
+
+  """Start with the UTC offset of the requested time zone."""
+  start: DateTime!
+}
+
 type Staff {
   active: Boolean!
   fullName: String!
@@ -157,6 +304,11 @@ type Staff {
 type StaffPage {
   items: [Staff!]!
   pageInfo: PageInfo!
+}
+
+type StaffRef {
+  fullName: String!
+  id: ID!
 }
 
 input UpdateStaffInput {

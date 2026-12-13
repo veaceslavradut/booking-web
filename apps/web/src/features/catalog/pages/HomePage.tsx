@@ -14,14 +14,16 @@ export function HomePage() {
       <section className={styles.hero}>
         <h1>Book your next appointment in a minute</h1>
         <p>Pick a service, choose a time that suits you and pay online. No phone calls.</p>
-        {!user && (
+        {(!user || user.role === 'CUSTOMER') && (
           <div className={styles.actions}>
-            <Link className={styles.primaryLink} to="/register">
-              Create an account
+            <Link className={styles.primaryLink} to="/book">
+              Book now
             </Link>
-            <Link className={styles.secondaryLink} to="/login">
-              Sign in
-            </Link>
+            {!user && (
+              <Link className={styles.secondaryLink} to="/login">
+                Sign in
+              </Link>
+            )}
           </div>
         )}
       </section>

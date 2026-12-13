@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
-import { mockSession } from './handlers';
+import { mockSession, resetMockBookings } from './handlers';
 import { server } from './server';
 
 beforeAll(() => {
@@ -12,6 +12,7 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   mockSession.user = null;
+  resetMockBookings();
 });
 
 afterAll(() => {

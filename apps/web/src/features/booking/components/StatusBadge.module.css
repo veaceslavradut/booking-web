@@ -1,0 +1,28 @@
+.badge {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.PENDING_PAYMENT {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.CONFIRMED {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.CANCELLED {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.COMPLETED {
+  background: var(--color-border);
+  color: var(--color-text-muted);
+}

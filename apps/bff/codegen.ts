@@ -19,6 +19,7 @@ const config: CodegenConfig = {
           DateTime: 'string',
           Decimal: 'string',
           LocalTime: 'string',
+          LocalDate: 'string',
         },
       },
     },

@@ -66,3 +66,24 @@ export const DateTimeScalar = new GraphQLScalarType<string, string>({
   parseValue: parseDateTime,
   parseLiteral: (ast) => parseDateTime(stringLiteral(ast, 'DateTime')),
 });
+
+const LOCAL_DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+function parseLocalDate(value: unknown): string {
+  if (typeof value !== 'string' || !LOCAL_DATE_PATTERN.test(value)) {
+    throw new GraphQLError('LocalDate must use "YYYY-MM-DD" format');
+  }
+  // Rejects dates such as 2026-02-30, which Date would roll over into March.
+  if (new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value) {
+    throw new GraphQLError('LocalDate must be a real calendar date');
+  }
+  return value;
+}
+
+export const LocalDateScalar = new GraphQLScalarType<string, string>({
+  name: 'LocalDate',
+  description: 'Calendar date without a time zone, "YYYY-MM-DD".',
+  serialize: parseLocalDate,
+  parseValue: parseLocalDate,
+  parseLiteral: (ast) => parseLocalDate(stringLiteral(ast, 'LocalDate')),
+});

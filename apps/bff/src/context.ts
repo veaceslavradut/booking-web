@@ -2,6 +2,8 @@ import type { IncomingMessage } from 'node:http';
 import type { YogaInitialContext } from 'graphql-yoga';
 import type { BookingApiFactory, CallerContext } from './clients/bookingApi/client.js';
 import { createAuthService, type AuthService } from './services/authService.js';
+import { createBookingService, type BookingService } from './services/bookingService.js';
+import { createBusinessZoneCache } from './services/businessCalendar.js';
 import { createCatalogService, type CatalogService } from './services/catalogService.js';
 import { createCookieSession, type SessionCookieOptions } from './session.js';
 
@@ -9,6 +11,7 @@ import { createCookieSession, type SessionCookieOptions } from './session.js';
 export interface GraphQLContext {
   auth: AuthService;
   catalog: CatalogService;
+  bookings: BookingService;
 }
 
 /** Added by the Node.js HTTP adapter. Absent when Yoga is called through `yoga.fetch`. */
@@ -36,6 +39,7 @@ export function resolveClientIp(
 }
 
 export function createContextFactory(deps: ContextDeps) {
+  const zoneCache = createBusinessZoneCache();
   return async ({ request, req }: YogaInitialContext & ServerContext): Promise<GraphQLContext> => {
     const session = createCookieSession(request, deps.sessionCookie);
     const caller: CallerContext = {
@@ -50,6 +54,10 @@ export function createContextFactory(deps: ContextDeps) {
     return {
       auth: createAuthService({ api, anonymousApi, factory: deps.bookingApi, caller, session }),
       catalog: createCatalogService(api, caller.token ? anonymousApi : undefined),
+      bookings: createBookingService(api, {
+        anonymousApi: caller.token ? anonymousApi : undefined,
+        zoneCache,
+      }),
     };
   };
 }

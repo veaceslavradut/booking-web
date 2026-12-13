@@ -1,6 +1,19 @@
-import type { ServiceDto, StaffDto, UserDto } from '../clients/bookingApi/client.js';
+import type {
+  BookingDto,
+  CheckoutDto,
+  ServiceDto,
+  StaffDto,
+  UserDto,
+} from '../clients/bookingApi/client.js';
 import { InvalidInputError } from './errors.js';
-import type { PageInfoModel, ServiceModel, StaffModel, UserModel } from './models.js';
+import type {
+  BookingModel,
+  CheckoutModel,
+  PageInfoModel,
+  ServiceModel,
+  StaffModel,
+  UserModel,
+} from './models.js';
 
 /** Parses a GraphQL ID into a booking-api numeric id. */
 export function parseId(id: string, field = 'id'): number {
@@ -91,5 +104,36 @@ export function toPage<TDto, TModel>(
       totalElements: page.totalElements,
       totalPages: page.totalPages,
     },
+  };
+}
+
+export function toBooking(dto: BookingDto): BookingModel {
+  // OpenAPI has no nullability; booking-api sends null once the booking is paid or cancelled.
+  const paymentDeadline = dto.paymentDeadline as string | null | undefined;
+  return {
+    id: String(dto.id),
+    status: dto.status,
+    service: { id: String(dto.serviceId), name: dto.serviceName },
+    staff: { id: String(dto.staffId), fullName: dto.staffName },
+    customer: { id: String(dto.customerId), fullName: dto.customerName },
+    start: dto.start,
+    end: dto.end,
+    price: formatDecimal(dto.price),
+    currency: dto.currency.toUpperCase(),
+    paymentDeadline: paymentDeadline ?? null,
+    createdAt: dto.createdAt,
+  };
+}
+
+export function toCheckout(dto: CheckoutDto): CheckoutModel {
+  return {
+    bookingId: String(dto.bookingId),
+    provider: dto.provider,
+    status: dto.status,
+    amount: formatDecimal(dto.amount),
+    currency: dto.currency.toUpperCase(),
+    // The fake provider's URL is an API endpoint, not a page for the browser.
+    checkoutUrl: dto.provider === 'STRIPE' ? dto.checkoutUrl : null,
+    expiresAt: dto.expiresAt,
   };
 }

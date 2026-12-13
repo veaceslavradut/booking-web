@@ -3,6 +3,9 @@ import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { GuestOnly } from '../features/auth/routes/GuestOnly';
 import { RequireRole } from '../features/auth/routes/RequireRole';
+import { BookPage } from '../features/booking/pages/BookPage';
+import { PaymentResultPage } from '../features/booking/pages/PaymentResultPage';
+import { PayPage } from '../features/booking/pages/PayPage';
 import { HomePage } from '../features/catalog/pages/HomePage';
 import { ComingSoonPage } from '../pages/ComingSoonPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
@@ -17,6 +20,7 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'book', element: <BookPage />, handle: title('Book an appointment') },
       {
         element: <GuestOnly />,
         children: [
@@ -31,6 +35,17 @@ export const routes: RouteObject[] = [
             path: 'bookings',
             element: <ComingSoonPage title="My bookings" />,
             handle: title('My bookings'),
+          },
+          { path: 'bookings/:id/pay', element: <PayPage />, handle: title('Payment') },
+          {
+            path: 'payment/success',
+            element: <PaymentResultPage outcome="success" />,
+            handle: title('Payment received'),
+          },
+          {
+            path: 'payment/cancelled',
+            element: <PaymentResultPage outcome="cancelled" />,
+            handle: title('Payment cancelled'),
           },
         ],
       },

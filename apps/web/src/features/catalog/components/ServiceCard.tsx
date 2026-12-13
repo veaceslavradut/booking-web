@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import type { ServicesQuery } from '../../../gql/graphql';
 import { formatDuration, formatPrice } from '../../../lib/format';
 import styles from './ServiceCard.module.css';
@@ -19,6 +20,13 @@ export function ServiceCard({ service }: { service: Service }) {
           <dd className={styles.price}>{formatPrice(service.price)}</dd>
         </div>
       </dl>
+      <Link
+        className={styles.book}
+        to={`/book?service=${service.id}`}
+        aria-label={`Book ${service.name}`}
+      >
+        Book
+      </Link>
     </article>
   );
 }

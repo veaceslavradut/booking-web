@@ -11,8 +11,81 @@ export type Scalars = {
   DateTime: { input: unknown; output: unknown; }
   /** Money amount as a string with two fraction digits, e.g. "30.00". Never a float. */
   Decimal: { input: unknown; output: unknown; }
+  /** Calendar date without a time zone, "YYYY-MM-DD". */
+  LocalDate: { input: unknown; output: unknown; }
   /** Wall-clock time in 24-hour "HH:mm" format, e.g. "09:30". */
   LocalTime: { input: unknown; output: unknown; }
+};
+
+export type Availability = {
+  __typename?: 'Availability';
+  /** Time zone of the business calendar. */
+  businessTimeZone: Scalars['String']['output'];
+  /** Day of the business calendar. */
+  date: Scalars['LocalDate']['output'];
+  durationMinutes: Scalars['Int']['output'];
+  /** Free slots, ordered by start; one per start time. */
+  slots: Array<Slot>;
+  /** Time zone the slot times are expressed in. */
+  timeZone: Scalars['String']['output'];
+};
+
+export type Booking = {
+  __typename?: 'Booking';
+  createdAt: Scalars['DateTime']['output'];
+  /** ISO 4217 code, e.g. EUR. */
+  currency: Scalars['String']['output'];
+  customer: CustomerRef;
+  end: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  /** Until when an unpaid booking holds its slot; null once paid or cancelled. */
+  paymentDeadline?: Maybe<Scalars['DateTime']['output']>;
+  /** Price fixed when the booking was made. */
+  price: Scalars['Decimal']['output'];
+  service: BookingServiceRef;
+  staff: StaffRef;
+  start: Scalars['DateTime']['output'];
+  status: BookingStatus;
+};
+
+export type BookingCalendar = {
+  __typename?: 'BookingCalendar';
+  /** IANA time zone of the business calendar, e.g. Europe/Chisinau. */
+  timeZone: Scalars['String']['output'];
+  /** Today in the business calendar: the first day that can be booked. */
+  today: Scalars['LocalDate']['output'];
+};
+
+export type BookingServiceRef = {
+  __typename?: 'BookingServiceRef';
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type BookingStatus =
+  | 'CANCELLED'
+  | 'COMPLETED'
+  | 'CONFIRMED'
+  /** Created and holding the slot until paymentDeadline. */
+  | 'PENDING_PAYMENT';
+
+export type Checkout = {
+  __typename?: 'Checkout';
+  amount: Scalars['Decimal']['output'];
+  bookingId: Scalars['ID']['output'];
+  /** Stripe's hosted payment page; send the browser there. Null for the FAKE provider. */
+  checkoutUrl?: Maybe<Scalars['String']['output']>;
+  currency: Scalars['String']['output'];
+  expiresAt: Scalars['DateTime']['output'];
+  provider: PaymentProvider;
+  status: PaymentStatus;
+};
+
+export type CreateBookingInput = {
+  serviceId: Scalars['ID']['input'];
+  staffId: Scalars['ID']['input'];
+  /** Must be the start of a slot returned by availability. */
+  startAt: Scalars['DateTime']['input'];
 };
 
 export type CreateStaffInput = {
@@ -20,6 +93,12 @@ export type CreateStaffInput = {
   fullName: Scalars['String']['input'];
   password: Scalars['String']['input'];
   serviceIds: Array<Scalars['ID']['input']>;
+};
+
+export type CustomerRef = {
+  __typename?: 'CustomerRef';
+  fullName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
 };
 
 export type DayOfWeek =
@@ -59,6 +138,10 @@ export type LoginInput = {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  /** Pays an unpaid booking with the FAKE provider and returns the updated booking (CUSTOMER). */
+  completeFakePayment: Booking;
+  /** Books a slot (CUSTOMER). The booking starts as PENDING_PAYMENT and holds the slot. */
+  createBooking: Booking;
   createService: Service;
   createStaff: Staff;
   deactivateService: Scalars['Boolean']['output'];
@@ -71,8 +154,20 @@ export type Mutation = {
   register: User;
   /** Replaces the whole weekly schedule of a staff member. */
   replaceWorkingHours: Staff;
+  /** Opens a checkout for an unpaid booking, or returns the one still open (CUSTOMER). */
+  startCheckout: Checkout;
   updateService: Service;
   updateStaff: Staff;
+};
+
+
+export type MutationCompleteFakePaymentArgs = {
+  bookingId: Scalars['ID']['input'];
+};
+
+
+export type MutationCreateBookingArgs = {
+  input: CreateBookingInput;
 };
 
 
@@ -112,6 +207,11 @@ export type MutationReplaceWorkingHoursArgs = {
 };
 
 
+export type MutationStartCheckoutArgs = {
+  bookingId: Scalars['ID']['input'];
+};
+
+
 export type MutationUpdateServiceArgs = {
   id: Scalars['ID']['input'];
   input: ServiceInput;
@@ -132,8 +232,29 @@ export type PageInfo = {
   totalPages: Scalars['Int']['output'];
 };
 
+export type PaymentProvider =
+  /** Demo provider used when booking-api runs without Stripe keys. Pay with completeFakePayment. */
+  | 'FAKE'
+  | 'STRIPE';
+
+export type PaymentStatus =
+  | 'EXPIRED'
+  | 'FAILED'
+  | 'PENDING'
+  | 'REFUNDED'
+  | 'SUCCEEDED';
+
 export type Query = {
   __typename?: 'Query';
+  /**
+   * Free slots on one day of the business calendar. Without staffId, slots of everyone who
+   * provides the service. timeZone (IANA) sets the zone of the returned times.
+   */
+  availability: Availability;
+  /** A booking of the signed-in customer (or any booking for ADMIN/STAFF); null if not found. */
+  booking?: Maybe<Booking>;
+  /** The business calendar, for date pickers: availability dates are business days. */
+  bookingCalendar: BookingCalendar;
   /** The signed-in user, or null for guests and expired sessions. */
   me?: Maybe<User>;
   service?: Maybe<Service>;
@@ -142,6 +263,19 @@ export type Query = {
   /** Staff members. includeInactive requires ADMIN. */
   staff: StaffPage;
   staffMember?: Maybe<Staff>;
+};
+
+
+export type QueryAvailabilityArgs = {
+  date: Scalars['LocalDate']['input'];
+  serviceId: Scalars['ID']['input'];
+  staffId?: InputMaybe<Scalars['ID']['input']>;
+  timeZone?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryBookingArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -210,6 +344,15 @@ export type ServiceSummary = {
   name: Scalars['String']['output'];
 };
 
+export type Slot = {
+  __typename?: 'Slot';
+  end: Scalars['DateTime']['output'];
+  /** Who is free at this time. With no staffId, the first free staff member. */
+  staff: StaffRef;
+  /** Start with the UTC offset of the requested time zone. */
+  start: Scalars['DateTime']['output'];
+};
+
 export type Staff = {
   __typename?: 'Staff';
   active: Scalars['Boolean']['output'];
@@ -223,6 +366,12 @@ export type StaffPage = {
   __typename?: 'StaffPage';
   items: Array<Staff>;
   pageInfo: PageInfo;
+};
+
+export type StaffRef = {
+  __typename?: 'StaffRef';
+  fullName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
 };
 
 export type UpdateStaffInput = {

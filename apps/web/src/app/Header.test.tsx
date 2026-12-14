@@ -31,7 +31,7 @@ describe('Header', () => {
       within(mainNav())
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Services', 'Book', 'My bookings']);
+    ).toEqual(['Services', 'Book', 'Assistant', 'My bookings']);
   });
 
   it('shows the admin area to admins only', async () => {

@@ -12,6 +12,7 @@ type Audience = Role | 'guest';
 const NAV_ITEMS: readonly { to: string; label: string; roles: readonly Audience[] | 'all' }[] = [
   { to: '/', label: 'Services', roles: 'all' },
   { to: '/book', label: 'Book', roles: ['guest', 'CUSTOMER'] },
+  { to: '/assistant', label: 'Assistant', roles: ['CUSTOMER'] },
   { to: '/bookings', label: 'My bookings', roles: ['CUSTOMER'] },
   { to: '/schedule', label: 'Schedule', roles: ['STAFF'] },
   { to: '/admin', label: 'Admin', roles: ['ADMIN'] },

@@ -5,6 +5,7 @@ import { AdminStaffPage } from '../features/admin/pages/AdminStaffPage';
 import { NewStaffPage } from '../features/admin/pages/NewStaffPage';
 import { ServiceEditorPage } from '../features/admin/pages/ServiceEditorPage';
 import { StaffEditorPage } from '../features/admin/pages/StaffEditorPage';
+import { AssistantPage } from '../features/assistant/pages/AssistantPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { GuestOnly } from '../features/auth/routes/GuestOnly';
@@ -38,6 +39,7 @@ export const routes: RouteObject[] = [
       {
         element: <RequireRole roles={['CUSTOMER']} />,
         children: [
+          { path: 'assistant', element: <AssistantPage />, handle: title('Smart assistant') },
           { path: 'bookings', element: <MyBookingsPage />, handle: title('My bookings') },
           { path: 'bookings/:id/pay', element: <PayPage />, handle: title('Payment') },
           {

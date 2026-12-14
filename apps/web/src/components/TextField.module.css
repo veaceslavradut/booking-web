@@ -38,3 +38,9 @@
 .error {
   color: var(--color-danger);
 }
+
+.textarea {
+  min-height: 88px;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}

@@ -2,19 +2,19 @@ export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
-  ID: { input: string; output: string; }
-  String: { input: string; output: string; }
-  Boolean: { input: boolean; output: boolean; }
-  Int: { input: number; output: number; }
-  Float: { input: number; output: number; }
+  ID: { input: string; output: string };
+  String: { input: string; output: string };
+  Boolean: { input: boolean; output: boolean };
+  Int: { input: number; output: number };
+  Float: { input: number; output: number };
   /** ISO-8601 instant in UTC, e.g. "2026-12-13T14:25:04Z". */
-  DateTime: { input: unknown; output: unknown; }
+  DateTime: { input: unknown; output: unknown };
   /** Money amount as a string with two fraction digits, e.g. "30.00". Never a float. */
-  Decimal: { input: unknown; output: unknown; }
+  Decimal: { input: unknown; output: unknown };
   /** Calendar date without a time zone, "YYYY-MM-DD". */
-  LocalDate: { input: unknown; output: unknown; }
+  LocalDate: { input: unknown; output: unknown };
   /** Wall-clock time in 24-hour "HH:mm" format, e.g. "09:30". */
-  LocalTime: { input: unknown; output: unknown; }
+  LocalTime: { input: unknown; output: unknown };
 };
 
 export type Availability = {
@@ -108,13 +108,7 @@ export type CustomerRef = {
 };
 
 export type DayOfWeek =
-  | 'FRIDAY'
-  | 'MONDAY'
-  | 'SATURDAY'
-  | 'SUNDAY'
-  | 'THURSDAY'
-  | 'TUESDAY'
-  | 'WEDNESDAY';
+  'FRIDAY' | 'MONDAY' | 'SATURDAY' | 'SUNDAY' | 'THURSDAY' | 'TUESDAY' | 'WEDNESDAY';
 
 /**
  * Values of extensions.code on errors returned by this API. Not used as a field type; it
@@ -171,68 +165,55 @@ export type Mutation = {
   updateStaff: Staff;
 };
 
-
 export type MutationCancelBookingArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type MutationCompleteFakePaymentArgs = {
   bookingId: Scalars['ID']['input'];
 };
 
-
 export type MutationCreateBookingArgs = {
   input: CreateBookingInput;
 };
-
 
 export type MutationCreateServiceArgs = {
   input: ServiceInput;
 };
 
-
 export type MutationCreateStaffArgs = {
   input: CreateStaffInput;
 };
-
 
 export type MutationDeactivateServiceArgs = {
   id: Scalars['ID']['input'];
 };
 
-
 export type MutationDeactivateStaffArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type MutationLoginArgs = {
   input: LoginInput;
 };
 
-
 export type MutationRegisterArgs = {
   input: RegisterInput;
 };
-
 
 export type MutationReplaceWorkingHoursArgs = {
   days: Array<WorkingHoursInput>;
   staffId: Scalars['ID']['input'];
 };
 
-
 export type MutationStartCheckoutArgs = {
   bookingId: Scalars['ID']['input'];
 };
-
 
 export type MutationUpdateServiceArgs = {
   id: Scalars['ID']['input'];
   input: ServiceInput;
 };
-
 
 export type MutationUpdateStaffArgs = {
   id: Scalars['ID']['input'];
@@ -250,15 +231,9 @@ export type PageInfo = {
 
 export type PaymentProvider =
   /** Demo provider used when booking-api runs without Stripe keys. Pay with completeFakePayment. */
-  | 'FAKE'
-  | 'STRIPE';
+  'FAKE' | 'STRIPE';
 
-export type PaymentStatus =
-  | 'EXPIRED'
-  | 'FAILED'
-  | 'PENDING'
-  | 'REFUNDED'
-  | 'SUCCEEDED';
+export type PaymentStatus = 'EXPIRED' | 'FAILED' | 'PENDING' | 'REFUNDED' | 'SUCCEEDED';
 
 export type Query = {
   __typename?: 'Query';
@@ -288,7 +263,6 @@ export type Query = {
   staffMember?: Maybe<Staff>;
 };
 
-
 export type QueryAvailabilityArgs = {
   date: Scalars['LocalDate']['input'];
   serviceId: Scalars['ID']['input'];
@@ -296,28 +270,23 @@ export type QueryAvailabilityArgs = {
   timeZone?: InputMaybe<Scalars['String']['input']>;
 };
 
-
 export type QueryBookingArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type QueryMyBookingsArgs = {
   page?: Scalars['Int']['input'];
   size?: Scalars['Int']['input'];
 };
 
-
 export type QueryMyStaffScheduleArgs = {
   from: Scalars['LocalDate']['input'];
   to: Scalars['LocalDate']['input'];
 };
 
-
 export type QueryServiceArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type QueryServicesArgs = {
   includeInactive?: Scalars['Boolean']['input'];
@@ -325,13 +294,11 @@ export type QueryServicesArgs = {
   size?: Scalars['Int']['input'];
 };
 
-
 export type QueryStaffArgs = {
   includeInactive?: Scalars['Boolean']['input'];
   page?: Scalars['Int']['input'];
   size?: Scalars['Int']['input'];
 };
-
 
 export type QueryStaffMemberArgs = {
   id: Scalars['ID']['input'];
@@ -343,10 +310,7 @@ export type RegisterInput = {
   password: Scalars['String']['input'];
 };
 
-export type Role =
-  | 'ADMIN'
-  | 'CUSTOMER'
-  | 'STAFF';
+export type Role = 'ADMIN' | 'CUSTOMER' | 'STAFF';
 
 export type Service = {
   __typename?: 'Service';

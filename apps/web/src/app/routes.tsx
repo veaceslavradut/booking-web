@@ -1,4 +1,7 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
+import { AdminLayout } from '../features/admin/components/AdminLayout';
+import { AdminServicesPage } from '../features/admin/pages/AdminServicesPage';
+import { ServiceEditorPage } from '../features/admin/pages/ServiceEditorPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { GuestOnly } from '../features/auth/routes/GuestOnly';
@@ -9,7 +12,6 @@ import { PaymentResultPage } from '../features/booking/pages/PaymentResultPage';
 import { PayPage } from '../features/booking/pages/PayPage';
 import { HomePage } from '../features/catalog/pages/HomePage';
 import { SchedulePage } from '../features/schedule/pages/SchedulePage';
-import { ComingSoonPage } from '../pages/ComingSoonPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RouteErrorPage } from '../pages/RouteErrorPage';
 import { AppLayout, type RouteHandle } from './AppLayout';
@@ -56,8 +58,21 @@ export const routes: RouteObject[] = [
         children: [
           {
             path: 'admin',
-            element: <ComingSoonPage title="Administration" />,
-            handle: title('Administration'),
+            element: <AdminLayout />,
+            children: [
+              { index: true, element: <Navigate to="services" replace /> },
+              { path: 'services', element: <AdminServicesPage />, handle: title('Services') },
+              {
+                path: 'services/new',
+                element: <ServiceEditorPage />,
+                handle: title('New service'),
+              },
+              {
+                path: 'services/:id',
+                element: <ServiceEditorPage />,
+                handle: title('Edit service'),
+              },
+            ],
           },
         ],
       },

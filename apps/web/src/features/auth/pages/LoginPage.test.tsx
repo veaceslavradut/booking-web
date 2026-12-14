@@ -93,9 +93,9 @@ describe('LoginPage', () => {
     await fillAndSubmit(user, 'admin@booking.local', 'Admin123!');
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/admin');
+      expect(router.state.location.pathname).toBe('/admin/services');
     });
-    expect(await screen.findByRole('heading', { name: 'Administration' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Services', level: 1 })).toBeInTheDocument();
   });
 
   it('ignores redirect targets outside the app', async () => {

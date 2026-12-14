@@ -8,7 +8,14 @@ import {
   type BusinessZoneCache,
 } from './businessCalendar.js';
 import { InvalidInputError } from './errors.js';
-import { parseId, toBooking, toCheckout, toPage, validatePaging } from './mappers.js';
+import {
+  parseId,
+  toBooking,
+  toCheckout,
+  toPage,
+  validatePaging,
+  validateTimeZone,
+} from './mappers.js';
 import type {
   AvailabilityArgs,
   AvailabilityModel,
@@ -52,15 +59,6 @@ const STAFF_PAGE_SIZE = 100;
 const MAX_SCHEDULE_DAYS = 31;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FAKE_CHECKOUT_PATH = /\/api\/payments\/fake\/([^/?#]+)\/complete$/;
-
-/** The date itself is checked by the LocalDate scalar; booking-api checks the zone id. */
-function validateTimeZone(timeZone: string | null | undefined): void {
-  if (timeZone != null && (timeZone.length === 0 || timeZone.length > 64)) {
-    throw new InvalidInputError('Invalid time zone', {
-      timeZone: 'must be an IANA time zone such as Europe/Chisinau',
-    });
-  }
-}
 
 /** One slot per start time; the earliest-listed staff member wins a tie. */
 function mergeSlots(slotLists: SlotModel[][]): SlotModel[] {

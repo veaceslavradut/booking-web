@@ -20,6 +20,46 @@ export type Scalars = {
   LocalTime: { input: string; output: string; }
 };
 
+export type AssistantAnswer = {
+  __typename?: 'AssistantAnswer';
+  interpretation: AssistantInterpretation;
+  interpretedBy: AssistantInterpreter;
+  /** A short explanation for the customer, e.g. what is missing from the request. */
+  message: Scalars['String']['output'];
+  /** Up to 10 free slots, earliest first; empty when the request is incomplete or nothing is free. */
+  suggestions: Array<AssistantSuggestion>;
+};
+
+/** How the assistant understood the request. Null fields were not given or not found. */
+export type AssistantInterpretation = {
+  __typename?: 'AssistantInterpretation';
+  /** Requested day of the business calendar. */
+  date?: Maybe<Scalars['LocalDate']['output']>;
+  /** Start no earlier than this, business time zone. */
+  earliest?: Maybe<Scalars['LocalTime']['output']>;
+  /** End no later than this, business time zone. */
+  latest?: Maybe<Scalars['LocalTime']['output']>;
+  service?: Maybe<BookingServiceRef>;
+  staff?: Maybe<StaffRef>;
+};
+
+/** Which parser read an assistant request. */
+export type AssistantInterpreter =
+  /** Claude, when booking-api has an Anthropic API key. */
+  | 'AI'
+  /** booking-api's rule-based parser: without an API key, or when the AI call failed. */
+  | 'RULES';
+
+/** A free slot that matches the request; book it with createBooking. */
+export type AssistantSuggestion = {
+  __typename?: 'AssistantSuggestion';
+  end: Scalars['DateTime']['output'];
+  serviceId: Scalars['ID']['output'];
+  staff: StaffRef;
+  /** Start with the UTC offset of the requested time zone. */
+  start: Scalars['DateTime']['output'];
+};
+
 export type Availability = {
   __typename?: 'Availability';
   /** Time zone of the business calendar. */
@@ -148,6 +188,12 @@ export type LoginInput = {
 export type Mutation = {
   __typename?: 'Mutation';
   /**
+   * Suggests free slots for a plain-English request such as "Haircut on Friday after 6pm with
+   * Anna" (signed-in users). Times in the request are read in the business time zone; timeZone
+   * (IANA) sets the zone of the suggested times. TOO_MANY_REQUESTS when asked too often.
+   */
+  askAssistant: AssistantAnswer;
+  /**
    * Cancels a booking that has not started yet (its CUSTOMER or an ADMIN). A paid booking is
    * refunded in full; an unpaid one releases its slot. CONFLICT if it cannot be cancelled.
    */
@@ -172,6 +218,12 @@ export type Mutation = {
   startCheckout: Checkout;
   updateService: Service;
   updateStaff: Staff;
+};
+
+
+export type MutationAskAssistantArgs = {
+  message: Scalars['String']['input'];
+  timeZone?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -513,6 +565,10 @@ export type DirectiveResolverFn<TResult = Record<PropertyKey, never>, TParent = 
 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = {
+  AssistantAnswer: ResolverTypeWrapper<AssistantAnswer>;
+  AssistantInterpretation: ResolverTypeWrapper<AssistantInterpretation>;
+  AssistantInterpreter: AssistantInterpreter;
+  AssistantSuggestion: ResolverTypeWrapper<AssistantSuggestion>;
   Availability: ResolverTypeWrapper<Availability>;
   Booking: ResolverTypeWrapper<Booking>;
   BookingCalendar: ResolverTypeWrapper<BookingCalendar>;
@@ -557,6 +613,9 @@ export type ResolversTypes = {
 
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = {
+  AssistantAnswer: AssistantAnswer;
+  AssistantInterpretation: AssistantInterpretation;
+  AssistantSuggestion: AssistantSuggestion;
   Availability: Availability;
   Booking: Booking;
   BookingCalendar: BookingCalendar;
@@ -591,6 +650,28 @@ export type ResolversParentTypes = {
   User: User;
   WorkingHours: WorkingHours;
   WorkingHoursInput: WorkingHoursInput;
+};
+
+export type AssistantAnswerResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['AssistantAnswer'] = ResolversParentTypes['AssistantAnswer']> = {
+  interpretation?: Resolver<ResolversTypes['AssistantInterpretation'], ParentType, ContextType>;
+  interpretedBy?: Resolver<ResolversTypes['AssistantInterpreter'], ParentType, ContextType>;
+  message?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  suggestions?: Resolver<Array<ResolversTypes['AssistantSuggestion']>, ParentType, ContextType>;
+};
+
+export type AssistantInterpretationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['AssistantInterpretation'] = ResolversParentTypes['AssistantInterpretation']> = {
+  date?: Resolver<Maybe<ResolversTypes['LocalDate']>, ParentType, ContextType>;
+  earliest?: Resolver<Maybe<ResolversTypes['LocalTime']>, ParentType, ContextType>;
+  latest?: Resolver<Maybe<ResolversTypes['LocalTime']>, ParentType, ContextType>;
+  service?: Resolver<Maybe<ResolversTypes['BookingServiceRef']>, ParentType, ContextType>;
+  staff?: Resolver<Maybe<ResolversTypes['StaffRef']>, ParentType, ContextType>;
+};
+
+export type AssistantSuggestionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['AssistantSuggestion'] = ResolversParentTypes['AssistantSuggestion']> = {
+  end?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  serviceId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  staff?: Resolver<ResolversTypes['StaffRef'], ParentType, ContextType>;
+  start?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
 
 export type AvailabilityResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Availability'] = ResolversParentTypes['Availability']> = {
@@ -662,6 +743,7 @@ export interface LocalTimeScalarConfig extends GraphQLScalarTypeConfig<Resolvers
 }
 
 export type MutationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
+  askAssistant?: Resolver<ResolversTypes['AssistantAnswer'], ParentType, ContextType, RequireFields<MutationAskAssistantArgs, 'message'>>;
   cancelBooking?: Resolver<ResolversTypes['Booking'], ParentType, ContextType, RequireFields<MutationCancelBookingArgs, 'id'>>;
   completeFakePayment?: Resolver<ResolversTypes['Booking'], ParentType, ContextType, RequireFields<MutationCompleteFakePaymentArgs, 'bookingId'>>;
   createBooking?: Resolver<ResolversTypes['Booking'], ParentType, ContextType, RequireFields<MutationCreateBookingArgs, 'input'>>;
@@ -757,6 +839,9 @@ export type WorkingHoursResolvers<ContextType = GraphQLContext, ParentType exten
 };
 
 export type Resolvers<ContextType = GraphQLContext> = {
+  AssistantAnswer?: AssistantAnswerResolvers<ContextType>;
+  AssistantInterpretation?: AssistantInterpretationResolvers<ContextType>;
+  AssistantSuggestion?: AssistantSuggestionResolvers<ContextType>;
   Availability?: AvailabilityResolvers<ContextType>;
   Booking?: BookingResolvers<ContextType>;
   BookingCalendar?: BookingCalendarResolvers<ContextType>;

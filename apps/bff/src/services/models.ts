@@ -153,3 +153,23 @@ export interface BookingCalendarModel {
   /** Today in that zone, "YYYY-MM-DD". */
   today: string;
 }
+
+export type AssistantInterpreter = 'AI' | 'RULES';
+
+export interface AssistantAnswerModel {
+  interpretedBy: AssistantInterpreter;
+  interpretation: {
+    service: { id: string; name: string } | null;
+    staff: StaffRefModel | null;
+    date: string | null;
+    earliest: string | null;
+    latest: string | null;
+  };
+  message: string;
+  suggestions: {
+    serviceId: string;
+    staff: StaffRefModel;
+    start: string;
+    end: string;
+  }[];
+}

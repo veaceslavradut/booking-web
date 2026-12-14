@@ -141,6 +141,44 @@ export const typeDefs = /* GraphQL */ `
     slots: [Slot!]!
   }
 
+  "Which parser read an assistant request."
+  enum AssistantInterpreter {
+    "Claude, when booking-api has an Anthropic API key."
+    AI
+    "booking-api's rule-based parser: without an API key, or when the AI call failed."
+    RULES
+  }
+
+  "How the assistant understood the request. Null fields were not given or not found."
+  type AssistantInterpretation {
+    service: BookingServiceRef
+    staff: StaffRef
+    "Requested day of the business calendar."
+    date: LocalDate
+    "Start no earlier than this, business time zone."
+    earliest: LocalTime
+    "End no later than this, business time zone."
+    latest: LocalTime
+  }
+
+  "A free slot that matches the request; book it with createBooking."
+  type AssistantSuggestion {
+    serviceId: ID!
+    staff: StaffRef!
+    "Start with the UTC offset of the requested time zone."
+    start: DateTime!
+    end: DateTime!
+  }
+
+  type AssistantAnswer {
+    interpretedBy: AssistantInterpreter!
+    interpretation: AssistantInterpretation!
+    "A short explanation for the customer, e.g. what is missing from the request."
+    message: String!
+    "Up to 10 free slots, earliest first; empty when the request is incomplete or nothing is free."
+    suggestions: [AssistantSuggestion!]!
+  }
+
   type BookingCalendar {
     "IANA time zone of the business calendar, e.g. Europe/Chisinau."
     timeZone: String!
@@ -307,5 +345,11 @@ export const typeDefs = /* GraphQL */ `
     startCheckout(bookingId: ID!): Checkout!
     "Pays an unpaid booking with the FAKE provider and returns the updated booking (CUSTOMER)."
     completeFakePayment(bookingId: ID!): Booking!
+    """
+    Suggests free slots for a plain-English request such as "Haircut on Friday after 6pm with
+    Anna" (signed-in users). Times in the request are read in the business time zone; timeZone
+    (IANA) sets the zone of the suggested times. TOO_MANY_REQUESTS when asked too often.
+    """
+    askAssistant(message: String!, timeZone: String): AssistantAnswer!
   }
 `;

@@ -1,3 +1,55 @@
+type AssistantAnswer {
+  interpretation: AssistantInterpretation!
+  interpretedBy: AssistantInterpreter!
+
+  """
+  A short explanation for the customer, e.g. what is missing from the request.
+  """
+  message: String!
+
+  """
+  Up to 10 free slots, earliest first; empty when the request is incomplete or nothing is free.
+  """
+  suggestions: [AssistantSuggestion!]!
+}
+
+"""
+How the assistant understood the request. Null fields were not given or not found.
+"""
+type AssistantInterpretation {
+  """Requested day of the business calendar."""
+  date: LocalDate
+
+  """Start no earlier than this, business time zone."""
+  earliest: LocalTime
+
+  """End no later than this, business time zone."""
+  latest: LocalTime
+  service: BookingServiceRef
+  staff: StaffRef
+}
+
+"""Which parser read an assistant request."""
+enum AssistantInterpreter {
+  """Claude, when booking-api has an Anthropic API key."""
+  AI
+
+  """
+  booking-api's rule-based parser: without an API key, or when the AI call failed.
+  """
+  RULES
+}
+
+"""A free slot that matches the request; book it with createBooking."""
+type AssistantSuggestion {
+  end: DateTime!
+  serviceId: ID!
+  staff: StaffRef!
+
+  """Start with the UTC offset of the requested time zone."""
+  start: DateTime!
+}
+
 type Availability {
   """Time zone of the business calendar."""
   businessTimeZone: String!
@@ -159,6 +211,13 @@ input LoginInput {
 }
 
 type Mutation {
+  """
+  Suggests free slots for a plain-English request such as "Haircut on Friday after 6pm with
+  Anna" (signed-in users). Times in the request are read in the business time zone; timeZone
+  (IANA) sets the zone of the suggested times. TOO_MANY_REQUESTS when asked too often.
+  """
+  askAssistant(message: String!, timeZone: String): AssistantAnswer!
+
   """
   Cancels a booking that has not started yet (its CUSTOMER or an ADMIN). A paid booking is
   refunded in full; an unpaid one releases its slot. CONFLICT if it cannot be cancelled.

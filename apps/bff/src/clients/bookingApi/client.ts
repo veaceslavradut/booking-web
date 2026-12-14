@@ -21,6 +21,8 @@ export type BookingDto = Schemas['BookingResponse'];
 export type CreateBookingDto = Schemas['CreateBookingRequest'];
 export type CheckoutDto = Schemas['CheckoutResponse'];
 export type BookingPageDto = Schemas['PageResponseBookingResponse'];
+export type AssistantRequestDto = Schemas['AssistantRequest'];
+export type AssistantResponseDto = Schemas['AssistantResponse'];
 
 export interface AvailabilityQuery {
   serviceId: number;
@@ -65,6 +67,8 @@ export interface BookingApi {
   startCheckout(bookingId: number): Promise<CheckoutDto>;
   /** Fake provider only: simulates a successful payment of the checkout session. */
   completeFakeCheckout(sessionId: string): Promise<CheckoutDto>;
+  /** Free slots matching a free-text request; rate limited per user (429). */
+  askAssistant(body: AssistantRequestDto): Promise<AssistantResponseDto>;
 }
 
 export interface CallerContext {
@@ -196,6 +200,7 @@ export function createBookingApi(options: BookingApiOptions): BookingApiFactory 
               params: { path: { sessionId } },
             }),
           ),
+        askAssistant: (body) => json(() => client.POST('/api/assistant/book', { ...init(), body })),
       };
     },
   };

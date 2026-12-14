@@ -35,6 +35,15 @@ export function validatePaging(page: number, size: number): void {
   if (Object.keys(errors).length > 0) throw new InvalidInputError('Invalid paging', errors);
 }
 
+/** The length only; booking-api checks that the zone id exists. */
+export function validateTimeZone(timeZone: string | null | undefined): void {
+  if (timeZone != null && (timeZone.length === 0 || timeZone.length > 64)) {
+    throw new InvalidInputError('Invalid time zone', {
+      timeZone: 'must be an IANA time zone such as Europe/Chisinau',
+    });
+  }
+}
+
 /** 30 → "30.00". booking-api sends BigDecimal as a JSON number. */
 export function formatDecimal(amount: number): string {
   return amount.toFixed(2);

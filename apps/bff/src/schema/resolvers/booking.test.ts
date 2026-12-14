@@ -1,6 +1,4 @@
-import { pino } from 'pino';
 import { describe, expect, it, vi } from 'vitest';
-import { createApp } from '../../app.js';
 import type { BookingApi } from '../../clients/bookingApi/client.js';
 import {
   availabilityDto,
@@ -8,33 +6,8 @@ import {
   checkoutDto,
   httpFailure,
   staffDto,
-  stubBookingApiFactory,
 } from '../../testing/bookingApiStub.js';
-
-async function execute(api: Partial<BookingApi>, query: string, variables?: object) {
-  const { factory } = stubBookingApiFactory(() => api);
-  const yoga = createApp({
-    env: {
-      allowedOrigins: [],
-      sessionCookie: { name: 'booking_session', secure: false },
-      trustProxy: false,
-      graphiql: false,
-      nodeEnv: 'test',
-      logLevel: 'silent',
-    },
-    logger: pino({ level: 'silent' }),
-    bookingApi: factory,
-  });
-  const response = await yoga.fetch('http://bff.test/graphql', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query, variables }),
-  });
-  return (await response.json()) as {
-    data?: Record<string, unknown> | null;
-    errors?: { message: string; extensions?: Record<string, unknown> }[];
-  };
-}
+import { executeGraphql as execute } from '../../testing/executeGraphql.js';
 
 describe('booking resolvers', () => {
   it('returns availability for one staff member', async () => {

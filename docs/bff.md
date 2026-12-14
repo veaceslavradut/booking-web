@@ -80,7 +80,7 @@ Scalar and query validation errors come from GraphQL itself and have no code.
 | `myStaffSchedule`                                     | `GET /api/staff/me/bookings`                            | done   |
 | `startCheckout`                                       | `POST /api/bookings/{id}/payment`                       | done   |
 | `completeFakePayment`                                 | `POST /api/bookings/{id}/payment` + fake `complete`     | done   |
-| `askAssistant`                                        | `POST /api/assistant/book`                              | next   |
+| `askAssistant`                                        | `POST /api/assistant/book`                              | done   |
 
 `POST /api/payments/webhook` is for Stripe only and is not exposed.
 
@@ -102,6 +102,18 @@ Scalar and query validation errors come from GraphQL itself and have no code.
 - **Stripe.** `checkoutUrl` is Stripe's hosted page; the SPA redirects there (https only).
   booking-api fixes the return URLs to its own static pages; see
   [backend-notes.md](backend-notes.md) request 5.
+
+### Assistant notes
+
+- **A mutation, not a query.** `askAssistant` may call a paid AI provider and is rate limited per
+  user (`TOO_MANY_REQUESTS`), so clients must not cache or refetch it.
+- **Partial answers.** booking-api's OpenAPI marks every interpretation field as required, but
+  it sends `null` for what the request did not say or what is not in the catalog. The BFF maps
+  those to null `service`/`staff`/`date`/`earliest`/`latest`; `message` then tells the customer
+  what is missing and `suggestions` is empty.
+- **Time zones.** The request is read in the business time zone ("after 6pm" means 6pm at the
+  salon); `timeZone` only sets the offset of the suggested times. `interpretedBy` is `AI` when
+  Claude read the request and `RULES` for booking-api's built-in parser.
 
 ## Configuration
 

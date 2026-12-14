@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { YogaInitialContext } from 'graphql-yoga';
 import type { BookingApiFactory, CallerContext } from './clients/bookingApi/client.js';
+import { createAssistantService, type AssistantService } from './services/assistantService.js';
 import { createAuthService, type AuthService } from './services/authService.js';
 import { createBookingService, type BookingService } from './services/bookingService.js';
 import { createBusinessZoneCache } from './services/businessCalendar.js';
@@ -12,6 +13,7 @@ export interface GraphQLContext {
   auth: AuthService;
   catalog: CatalogService;
   bookings: BookingService;
+  assistant: AssistantService;
 }
 
 /** Added by the Node.js HTTP adapter. Absent when Yoga is called through `yoga.fetch`. */
@@ -58,6 +60,7 @@ export function createContextFactory(deps: ContextDeps) {
         anonymousApi: caller.token ? anonymousApi : undefined,
         zoneCache,
       }),
+      assistant: createAssistantService(api),
     };
   };
 }

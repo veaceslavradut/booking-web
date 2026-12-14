@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type {
+  AssistantResponseDto,
   AuthDto,
   AvailabilityDto,
   BookingDto,
@@ -98,6 +99,32 @@ export const httpFailure = (
   errors?: Record<string, string>,
 ) => new BookingApiError(detail, status, 'http', { status, detail, ...(errors ? { errors } : {}) });
 
+export const assistantDto = (
+  overrides: Partial<AssistantResponseDto> = {},
+): AssistantResponseDto => ({
+  interpretedBy: 'rules',
+  interpretation: {
+    serviceId: 1,
+    serviceName: 'Haircut',
+    staffId: 1,
+    staffName: 'Anna Novak',
+    date: '2026-12-18',
+    earliest: '18:00:00',
+    latest: '20:00:00',
+  },
+  message: 'Here are the first free slots that match your request.',
+  suggestions: [
+    {
+      serviceId: 1,
+      staffId: 1,
+      staffName: 'Anna Novak',
+      start: '2026-12-18T18:00:00+02:00',
+      end: '2026-12-18T18:45:00+02:00',
+    },
+  ],
+  ...overrides,
+});
+
 /** A BookingApi whose methods reject unless a test provides them. */
 export function stubBookingApi(overrides: Partial<BookingApi> = {}): BookingApi {
   const notStubbed = (name: string) =>
@@ -125,6 +152,7 @@ export function stubBookingApi(overrides: Partial<BookingApi> = {}): BookingApi 
     myStaffSchedule: notStubbed('myStaffSchedule'),
     startCheckout: notStubbed('startCheckout'),
     completeFakeCheckout: notStubbed('completeFakeCheckout'),
+    askAssistant: notStubbed('askAssistant'),
     ...overrides,
   };
 }

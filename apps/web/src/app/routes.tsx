@@ -1,7 +1,10 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { AdminLayout } from '../features/admin/components/AdminLayout';
 import { AdminServicesPage } from '../features/admin/pages/AdminServicesPage';
+import { AdminStaffPage } from '../features/admin/pages/AdminStaffPage';
+import { NewStaffPage } from '../features/admin/pages/NewStaffPage';
 import { ServiceEditorPage } from '../features/admin/pages/ServiceEditorPage';
+import { StaffEditorPage } from '../features/admin/pages/StaffEditorPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { GuestOnly } from '../features/auth/routes/GuestOnly';
@@ -71,6 +74,17 @@ export const routes: RouteObject[] = [
                 path: 'services/:id',
                 element: <ServiceEditorPage />,
                 handle: title('Edit service'),
+              },
+              { path: 'staff', element: <AdminStaffPage />, handle: title('Staff') },
+              {
+                path: 'staff/new',
+                element: <NewStaffPage />,
+                handle: title('New staff member'),
+              },
+              {
+                path: 'staff/:id',
+                element: <StaffEditorPage />,
+                handle: title('Edit staff member'),
               },
             ],
           },

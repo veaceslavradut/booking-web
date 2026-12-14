@@ -56,3 +56,71 @@ export const DeactivateServiceMutation = graphql(`
     deactivateService(id: $id)
   }
 `);
+
+export const AdminStaffFields = graphql(`
+  fragment AdminStaffFields on Staff {
+    id
+    fullName
+    active
+    services {
+      id
+      name
+    }
+    workingHours {
+      dayOfWeek
+      startTime
+      endTime
+    }
+  }
+`);
+
+export const AdminStaffListQuery = graphql(`
+  query AdminStaffList($size: Int!) {
+    staff(includeInactive: true, size: $size) {
+      items {
+        ...AdminStaffFields
+      }
+      pageInfo {
+        totalElements
+      }
+    }
+  }
+`);
+
+export const AdminStaffMemberQuery = graphql(`
+  query AdminStaffMember($id: ID!) {
+    staffMember(id: $id) {
+      ...AdminStaffFields
+    }
+  }
+`);
+
+export const CreateStaffMutation = graphql(`
+  mutation CreateStaff($input: CreateStaffInput!) {
+    createStaff(input: $input) {
+      ...AdminStaffFields
+    }
+  }
+`);
+
+export const UpdateStaffMutation = graphql(`
+  mutation UpdateStaff($id: ID!, $input: UpdateStaffInput!) {
+    updateStaff(id: $id, input: $input) {
+      ...AdminStaffFields
+    }
+  }
+`);
+
+export const DeactivateStaffMutation = graphql(`
+  mutation DeactivateStaff($id: ID!) {
+    deactivateStaff(id: $id)
+  }
+`);
+
+export const ReplaceWorkingHoursMutation = graphql(`
+  mutation ReplaceWorkingHours($staffId: ID!, $days: [WorkingHoursInput!]!) {
+    replaceWorkingHours(staffId: $staffId, days: $days) {
+      ...AdminStaffFields
+    }
+  }
+`);

@@ -20,6 +20,13 @@ type Documents = {
   '\n  mutation CreateService($input: ServiceInput!) {\n    createService(input: $input) {\n      ...AdminServiceFields\n    }\n  }\n': typeof types.CreateServiceDocument;
   '\n  mutation UpdateService($id: ID!, $input: ServiceInput!) {\n    updateService(id: $id, input: $input) {\n      ...AdminServiceFields\n    }\n  }\n': typeof types.UpdateServiceDocument;
   '\n  mutation DeactivateService($id: ID!) {\n    deactivateService(id: $id)\n  }\n': typeof types.DeactivateServiceDocument;
+  '\n  fragment AdminStaffFields on Staff {\n    id\n    fullName\n    active\n    services {\n      id\n      name\n    }\n    workingHours {\n      dayOfWeek\n      startTime\n      endTime\n    }\n  }\n': typeof types.AdminStaffFieldsFragmentDoc;
+  '\n  query AdminStaffList($size: Int!) {\n    staff(includeInactive: true, size: $size) {\n      items {\n        ...AdminStaffFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n': typeof types.AdminStaffListDocument;
+  '\n  query AdminStaffMember($id: ID!) {\n    staffMember(id: $id) {\n      ...AdminStaffFields\n    }\n  }\n': typeof types.AdminStaffMemberDocument;
+  '\n  mutation CreateStaff($input: CreateStaffInput!) {\n    createStaff(input: $input) {\n      ...AdminStaffFields\n    }\n  }\n': typeof types.CreateStaffDocument;
+  '\n  mutation UpdateStaff($id: ID!, $input: UpdateStaffInput!) {\n    updateStaff(id: $id, input: $input) {\n      ...AdminStaffFields\n    }\n  }\n': typeof types.UpdateStaffDocument;
+  '\n  mutation DeactivateStaff($id: ID!) {\n    deactivateStaff(id: $id)\n  }\n': typeof types.DeactivateStaffDocument;
+  '\n  mutation ReplaceWorkingHours($staffId: ID!, $days: [WorkingHoursInput!]!) {\n    replaceWorkingHours(staffId: $staffId, days: $days) {\n      ...AdminStaffFields\n    }\n  }\n': typeof types.ReplaceWorkingHoursDocument;
   '\n  fragment SessionUser on User {\n    id\n    email\n    fullName\n    role\n  }\n': typeof types.SessionUserFragmentDoc;
   '\n  query Me {\n    me {\n      ...SessionUser\n    }\n  }\n': typeof types.MeDocument;
   '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      ...SessionUser\n    }\n  }\n': typeof types.LoginDocument;
@@ -51,6 +58,20 @@ const documents: Documents = {
     types.UpdateServiceDocument,
   '\n  mutation DeactivateService($id: ID!) {\n    deactivateService(id: $id)\n  }\n':
     types.DeactivateServiceDocument,
+  '\n  fragment AdminStaffFields on Staff {\n    id\n    fullName\n    active\n    services {\n      id\n      name\n    }\n    workingHours {\n      dayOfWeek\n      startTime\n      endTime\n    }\n  }\n':
+    types.AdminStaffFieldsFragmentDoc,
+  '\n  query AdminStaffList($size: Int!) {\n    staff(includeInactive: true, size: $size) {\n      items {\n        ...AdminStaffFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n':
+    types.AdminStaffListDocument,
+  '\n  query AdminStaffMember($id: ID!) {\n    staffMember(id: $id) {\n      ...AdminStaffFields\n    }\n  }\n':
+    types.AdminStaffMemberDocument,
+  '\n  mutation CreateStaff($input: CreateStaffInput!) {\n    createStaff(input: $input) {\n      ...AdminStaffFields\n    }\n  }\n':
+    types.CreateStaffDocument,
+  '\n  mutation UpdateStaff($id: ID!, $input: UpdateStaffInput!) {\n    updateStaff(id: $id, input: $input) {\n      ...AdminStaffFields\n    }\n  }\n':
+    types.UpdateStaffDocument,
+  '\n  mutation DeactivateStaff($id: ID!) {\n    deactivateStaff(id: $id)\n  }\n':
+    types.DeactivateStaffDocument,
+  '\n  mutation ReplaceWorkingHours($staffId: ID!, $days: [WorkingHoursInput!]!) {\n    replaceWorkingHours(staffId: $staffId, days: $days) {\n      ...AdminStaffFields\n    }\n  }\n':
+    types.ReplaceWorkingHoursDocument,
   '\n  fragment SessionUser on User {\n    id\n    email\n    fullName\n    role\n  }\n':
     types.SessionUserFragmentDoc,
   '\n  query Me {\n    me {\n      ...SessionUser\n    }\n  }\n': types.MeDocument,
@@ -135,6 +156,48 @@ export function graphql(
 export function graphql(
   source: '\n  mutation DeactivateService($id: ID!) {\n    deactivateService(id: $id)\n  }\n',
 ): (typeof documents)['\n  mutation DeactivateService($id: ID!) {\n    deactivateService(id: $id)\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  fragment AdminStaffFields on Staff {\n    id\n    fullName\n    active\n    services {\n      id\n      name\n    }\n    workingHours {\n      dayOfWeek\n      startTime\n      endTime\n    }\n  }\n',
+): (typeof documents)['\n  fragment AdminStaffFields on Staff {\n    id\n    fullName\n    active\n    services {\n      id\n      name\n    }\n    workingHours {\n      dayOfWeek\n      startTime\n      endTime\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query AdminStaffList($size: Int!) {\n    staff(includeInactive: true, size: $size) {\n      items {\n        ...AdminStaffFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n',
+): (typeof documents)['\n  query AdminStaffList($size: Int!) {\n    staff(includeInactive: true, size: $size) {\n      items {\n        ...AdminStaffFields\n      }\n      pageInfo {\n        totalElements\n      }\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query AdminStaffMember($id: ID!) {\n    staffMember(id: $id) {\n      ...AdminStaffFields\n    }\n  }\n',
+): (typeof documents)['\n  query AdminStaffMember($id: ID!) {\n    staffMember(id: $id) {\n      ...AdminStaffFields\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation CreateStaff($input: CreateStaffInput!) {\n    createStaff(input: $input) {\n      ...AdminStaffFields\n    }\n  }\n',
+): (typeof documents)['\n  mutation CreateStaff($input: CreateStaffInput!) {\n    createStaff(input: $input) {\n      ...AdminStaffFields\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation UpdateStaff($id: ID!, $input: UpdateStaffInput!) {\n    updateStaff(id: $id, input: $input) {\n      ...AdminStaffFields\n    }\n  }\n',
+): (typeof documents)['\n  mutation UpdateStaff($id: ID!, $input: UpdateStaffInput!) {\n    updateStaff(id: $id, input: $input) {\n      ...AdminStaffFields\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation DeactivateStaff($id: ID!) {\n    deactivateStaff(id: $id)\n  }\n',
+): (typeof documents)['\n  mutation DeactivateStaff($id: ID!) {\n    deactivateStaff(id: $id)\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation ReplaceWorkingHours($staffId: ID!, $days: [WorkingHoursInput!]!) {\n    replaceWorkingHours(staffId: $staffId, days: $days) {\n      ...AdminStaffFields\n    }\n  }\n',
+): (typeof documents)['\n  mutation ReplaceWorkingHours($staffId: ID!, $days: [WorkingHoursInput!]!) {\n    replaceWorkingHours(staffId: $staffId, days: $days) {\n      ...AdminStaffFields\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

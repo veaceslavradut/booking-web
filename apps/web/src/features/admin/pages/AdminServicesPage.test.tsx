@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockAdmin } from '../../../test/adminHandlers';
 import { admin, api, customer, graphqlError, signInAs, staffUser } from '../../../test/handlers';
@@ -10,6 +10,13 @@ const serviceItem = (name: string) =>
   within(screen.getByRole('list', { name: 'Services' }))
     .getByRole('heading', { name: new RegExp(`^${name}`) })
     .closest('li') as HTMLElement;
+
+/**
+ * Waits until the list shows the item. After a mutation urql drops the cached list (it holds
+ * the mutated typename), so the list page shows its loading state while it refetches, even
+ * though the success toast is already on screen.
+ */
+const findServiceItem = (name: string) => waitFor(() => serviceItem(name));
 
 describe('admin services', () => {
   it('opens on the services list, inactive ones included', async () => {
@@ -45,9 +52,8 @@ describe('admin services', () => {
 
     expect(await screen.findByText('Kids haircut created.')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/admin/services');
-    await screen.findByRole('heading', { name: /^Kids haircut/ });
     expect(
-      await within(serviceItem('Kids haircut')).findByText('30 min · €20.50'),
+      await within(await findServiceItem('Kids haircut')).findByText('30 min · €20.50'),
     ).toBeInTheDocument();
     expect(mockAdmin.services.at(-1)).toMatchObject({
       name: 'Kids haircut',
@@ -121,7 +127,9 @@ describe('admin services', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByText('Haircut saved.')).toBeInTheDocument();
-    expect(await within(serviceItem('Haircut')).findByText('45 min · €35.00')).toBeInTheDocument();
+    expect(
+      await within(await findServiceItem('Haircut')).findByText('45 min · €35.00'),
+    ).toBeInTheDocument();
   });
 
   it('says so when the service does not exist', async () => {
@@ -149,7 +157,9 @@ describe('admin services', () => {
 
     expect(await screen.findByText('Haircut is no longer bookable.')).toBeInTheDocument();
     expect(
-      await within(serviceItem('Haircut')).findByRole('button', { name: 'Activate Haircut' }),
+      await within(await findServiceItem('Haircut')).findByRole('button', {
+        name: 'Activate Haircut',
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Services', level: 1 })).toHaveFocus();
   });
@@ -161,7 +171,7 @@ describe('admin services', () => {
 
     expect(await screen.findByText('Beard trim can be booked again.')).toBeInTheDocument();
     expect(
-      await within(serviceItem('Beard trim')).findByRole('button', {
+      await within(await findServiceItem('Beard trim')).findByRole('button', {
         name: 'Deactivate Beard trim',
       }),
     ).toBeInTheDocument();

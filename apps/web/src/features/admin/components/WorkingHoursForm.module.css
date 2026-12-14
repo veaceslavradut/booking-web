@@ -1,0 +1,70 @@
+.days {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.day + .day {
+  border-top: 1px solid var(--color-border);
+}
+
+.works {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.works input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.times {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.time {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.time:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.time[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.off {
+  color: var(--color-text-muted);
+}
+
+.message {
+  grid-column: 1 / -1;
+  text-align: right;
+}

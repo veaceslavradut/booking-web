@@ -5,6 +5,7 @@ import type { WorkingHours } from './types';
 import {
   DEFAULT_HOURS,
   fromWorkingHoursForm,
+  mapHoursFieldErrors,
   summarizeWeek,
   toWorkingHoursForm,
 } from './workingHours';
@@ -159,5 +160,60 @@ describe('summarizeWeek', () => {
     ];
 
     expect(summarizeWeek(everyDay)).toEqual(['Mon–Sun 09:00–17:00']);
+  });
+});
+
+describe('mapHoursFieldErrors', () => {
+  // Rows: Monday off, Tuesday–Saturday worked, Sunday off.
+  const values = toWorkingHoursForm([
+    hours('TUESDAY', '09:00', '17:00'),
+    hours('WEDNESDAY', '09:00', '17:00'),
+    hours('THURSDAY', '09:00', '17:00'),
+    hours('FRIDAY', '09:00', '17:00'),
+    hours('SATURDAY', '10:00', '14:00'),
+  ]);
+
+  it('translates the index of the sent days back to the seven form rows', () => {
+    expect(
+      mapHoursFieldErrors(
+        { 'days[0].startTime': 'bad start', 'days[4].endTime': 'bad end' },
+        values,
+      ),
+    ).toEqual({
+      errors: [
+        { row: 1, field: 'startTime', message: 'bad start' },
+        { row: 5, field: 'endTime', message: 'bad end' },
+      ],
+      unmatched: false,
+    });
+  });
+
+  it('shows an error on the whole interval under the end time', () => {
+    expect(mapHoursFieldErrors({ 'days[2]': 'start must be before end' }, values)).toEqual({
+      errors: [{ row: 3, field: 'endTime', message: 'start must be before end' }],
+      unmatched: false,
+    });
+  });
+
+  it('flags errors that have no row: other fields and indexes past the sent days', () => {
+    expect(
+      mapHoursFieldErrors(
+        { days: 'too many days', 'days[5].endTime': 'out of range', staffId: 'unknown' },
+        values,
+      ),
+    ).toEqual({ errors: [], unmatched: true });
+  });
+
+  it('reports a mix of matched and unmatched errors', () => {
+    const result = mapHoursFieldErrors(
+      { 'days[1].endTime': 'bad end', 'days[0].dayOfWeek': 'duplicate day' },
+      values,
+    );
+    expect(result.errors).toEqual([{ row: 2, field: 'endTime', message: 'bad end' }]);
+    expect(result.unmatched).toBe(true);
+  });
+
+  it('returns nothing for an error without field errors', () => {
+    expect(mapHoursFieldErrors({}, values)).toEqual({ errors: [], unmatched: false });
   });
 });

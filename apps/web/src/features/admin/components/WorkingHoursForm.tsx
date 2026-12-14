@@ -6,7 +6,7 @@ import { Button } from '../../../components/Button';
 import type { AppError } from '../../../lib/errors';
 import { workingHoursSchema, type WorkingHoursValues } from '../schemas';
 import type { WorkingHours } from '../types';
-import { DAY_NAMES, toWorkingHoursForm } from '../workingHours';
+import { DAY_NAMES, mapHoursFieldErrors, toWorkingHoursForm } from '../workingHours';
 import formStyles from './AdminForm.module.css';
 import styles from './WorkingHoursForm.module.css';
 
@@ -20,27 +20,40 @@ interface WorkingHoursFormProps {
 /** The weekly schedule: per day, a day off or one working interval. */
 export function WorkingHoursForm({ hours, onSubmit, timeZone }: WorkingHoursFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
+  const [triedEmptySave, setTriedEmptySave] = useState(false);
   const {
     register,
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<WorkingHoursValues>({
     resolver: zodResolver(workingHoursSchema),
+    mode: 'onTouched',
     defaultValues: toWorkingHoursForm(hours),
   });
   const days = useWatch({ control, name: 'days' });
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
+    // The button stays focusable; with nothing changed it only says so.
+    if (!isDirty) {
+      setTriedEmptySave(true);
+      return;
+    }
     const error = await onSubmit(values);
     if (error) {
-      setFormError(error.message);
+      const mapped = mapHoursFieldErrors(error.fieldErrors, values);
+      mapped.errors.forEach(({ row, field, message }, index) => {
+        setError(`days.${row}.${field}`, { type: 'server', message }, { shouldFocus: index === 0 });
+      });
+      if (mapped.errors.length === 0 || mapped.unmatched) setFormError(error.message);
       return;
     }
     // The saved schedule is the new baseline.
     reset(values);
+    setTriedEmptySave(false);
   });
 
   return (
@@ -62,50 +75,66 @@ export function WorkingHoursForm({ hours, onSubmit, timeZone }: WorkingHoursForm
         {days.map((day, index) => {
           const name = DAY_NAMES[day.dayOfWeek].long;
           const rowErrors = errors.days?.[index];
-          const errorId = `hours-${day.dayOfWeek}-error`;
-          const message = rowErrors?.startTime?.message ?? rowErrors?.endTime?.message;
+          const startError = day.works ? rowErrors?.startTime?.message : undefined;
+          const endError = day.works ? rowErrors?.endTime?.message : undefined;
+          const startErrorId = `hours-${day.dayOfWeek}-start-error`;
+          const endErrorId = `hours-${day.dayOfWeek}-end-error`;
           return (
-            <li key={day.dayOfWeek} className={styles.day}>
-              <label className={styles.works}>
-                <input type="checkbox" {...register(`days.${index}.works`)} />
-                <span>{name}</span>
-              </label>
-              {day.works ? (
-                <div className={styles.times}>
+            <li key={day.dayOfWeek} className={styles.row}>
+              <div role="group" aria-label={name} className={styles.day}>
+                <label className={styles.works}>
                   <input
-                    type="time"
-                    className={styles.time}
-                    aria-label={`${name} start`}
-                    aria-invalid={rowErrors?.startTime ? true : undefined}
-                    aria-describedby={message ? errorId : undefined}
-                    {...register(`days.${index}.startTime`)}
+                    type="checkbox"
+                    aria-label={`Works on ${name}`}
+                    {...register(`days.${index}.works`)}
                   />
-                  <span aria-hidden="true">–</span>
-                  <input
-                    type="time"
-                    className={styles.time}
-                    aria-label={`${name} end`}
-                    aria-invalid={rowErrors?.endTime ? true : undefined}
-                    aria-describedby={message ? errorId : undefined}
-                    {...register(`days.${index}.endTime`)}
-                  />
-                </div>
-              ) : (
-                <span className={styles.off}>Day off</span>
-              )}
-              {day.works && message && (
-                <p id={errorId} className={`${formStyles.error} ${styles.message}`}>
-                  {message}
-                </p>
-              )}
+                  <span aria-hidden="true">{name}</span>
+                </label>
+                {day.works ? (
+                  <div className={styles.times}>
+                    <input
+                      type="time"
+                      className={styles.time}
+                      aria-label={`${name} start`}
+                      aria-invalid={startError ? true : undefined}
+                      aria-describedby={startError ? startErrorId : undefined}
+                      {...register(`days.${index}.startTime`)}
+                    />
+                    <span aria-hidden="true">–</span>
+                    <input
+                      type="time"
+                      className={styles.time}
+                      aria-label={`${name} end`}
+                      aria-invalid={endError ? true : undefined}
+                      aria-describedby={endError ? endErrorId : undefined}
+                      {...register(`days.${index}.endTime`)}
+                    />
+                  </div>
+                ) : (
+                  <span className={styles.off}>Day off</span>
+                )}
+                {startError && (
+                  <p id={startErrorId} className={`${formStyles.error} ${styles.message}`}>
+                    {startError}
+                  </p>
+                )}
+                {endError && (
+                  <p id={endErrorId} className={`${formStyles.error} ${styles.message}`}>
+                    {endError}
+                  </p>
+                )}
+              </div>
             </li>
           );
         })}
       </ul>
       <div className={formStyles.actions}>
-        <Button type="submit" loading={isSubmitting} disabled={!isDirty || isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           Save working hours
         </Button>
+        <p role="status" className={formStyles.hint}>
+          {triedEmptySave && !isDirty ? 'No changes to save.' : ''}
+        </p>
       </div>
     </form>
   );

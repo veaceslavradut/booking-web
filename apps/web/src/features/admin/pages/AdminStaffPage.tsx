@@ -7,7 +7,7 @@ import { useToast } from '../../../components/toast/toastContext';
 import { ADMIN_LIST_SIZE } from '../api';
 import { ActiveBadge } from '../components/ActiveBadge';
 import { useAdminStaffList } from '../hooks/useAdminStaff';
-import { useDeactivateStaff } from '../hooks/useStaffMutations';
+import { useDeactivateStaff, useUpdateStaff } from '../hooks/useStaffMutations';
 import type { AdminStaff } from '../types';
 import { summarizeWeek } from '../workingHours';
 import styles from './AdminPages.module.css';
@@ -15,9 +15,11 @@ import styles from './AdminPages.module.css';
 export function AdminStaffPage() {
   const { staff, total, loading, error, refresh } = useAdminStaffList();
   const { deactivateStaff, deactivating } = useDeactivateStaff();
+  const { updateStaff } = useUpdateStaff();
   const toast = useToast();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [toDeactivate, setToDeactivate] = useState<AdminStaff | null>(null);
+  const [activating, setActivating] = useState<string | null>(null);
 
   async function confirmDeactivate() {
     if (!toDeactivate) return;
@@ -32,6 +34,24 @@ export function AdminStaffPage() {
       tone: 'success',
       message: `${toDeactivate.fullName} is hidden from customers.`,
     });
+  }
+
+  async function activate(member: AdminStaff) {
+    setActivating(member.id);
+    const result = await updateStaff(member.id, {
+      fullName: member.fullName,
+      active: true,
+      serviceIds: member.services.map((service) => service.id),
+    });
+    setActivating(null);
+    if (result.error) {
+      toast.show({ tone: 'error', message: result.error.message });
+      return;
+    }
+    // The row's button is replaced, so keep focus on the page instead of losing it.
+    titleRef.current?.focus();
+    refresh();
+    toast.show({ tone: 'success', message: `${member.fullName} can be booked again.` });
   }
 
   return (
@@ -90,7 +110,7 @@ export function AdminStaffPage() {
                     >
                       Edit
                     </ButtonLink>
-                    {member.active && (
+                    {member.active ? (
                       <Button
                         variant="ghost"
                         aria-label={`Deactivate ${member.fullName}`}
@@ -99,6 +119,18 @@ export function AdminStaffPage() {
                         }}
                       >
                         Deactivate
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        aria-label={`Activate ${member.fullName}`}
+                        loading={activating === member.id}
+                        disabled={activating !== null}
+                        onClick={() => {
+                          void activate(member);
+                        }}
+                      >
+                        Activate
                       </Button>
                     )}
                   </div>
@@ -115,7 +147,7 @@ export function AdminStaffPage() {
           if (!open) setToDeactivate(null);
         }}
         title={`Deactivate ${toDeactivate?.fullName ?? 'this staff member'}?`}
-        description="Customers will no longer be able to book them. Existing bookings are kept, and they can still sign in to see their schedule. You can activate them again from Edit."
+        description="Customers will no longer be able to book them. Existing bookings are kept, and they can still sign in to see their schedule. You can activate them again later."
         confirmLabel="Deactivate"
         confirming={deactivating}
         onConfirm={() => {

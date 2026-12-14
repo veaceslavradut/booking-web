@@ -34,6 +34,42 @@ export function fromWorkingHoursForm(values: WorkingHoursValues): WorkingHoursIn
     .map(({ dayOfWeek, startTime, endTime }) => ({ dayOfWeek, startTime, endTime }));
 }
 
+export interface HoursFieldError {
+  /** The form row (0 = Monday) and the input the message belongs to. */
+  row: number;
+  field: 'startTime' | 'endTime';
+  message: string;
+}
+
+// booking-api names fields after the request body, e.g. "days[2].endTime" or "days[2]".
+const DAYS_FIELD = /^days\[(\d+)\](?:\.(startTime|endTime))?$/;
+
+/**
+ * Maps backend validation errors onto the editor's rows. The backend's index counts only
+ * the working days that were sent, so it is translated back to the seven-row form.
+ * `unmatched` is true when some error has no row to show it on.
+ */
+export function mapHoursFieldErrors(
+  fieldErrors: Readonly<Record<string, string>>,
+  values: WorkingHoursValues,
+): { errors: HoursFieldError[]; unmatched: boolean } {
+  const sentRows = values.days.flatMap((day, row) => (day.works ? [row] : []));
+  const errors: HoursFieldError[] = [];
+  let unmatched = false;
+  for (const [key, message] of Object.entries(fieldErrors)) {
+    const match = DAYS_FIELD.exec(key);
+    const row = match ? sentRows[Number(match[1])] : undefined;
+    if (!match || row === undefined) {
+      unmatched = true;
+      continue;
+    }
+    // An error on the whole interval (start not before end) is shown under the end time.
+    const field = match[2] === 'startTime' ? 'startTime' : 'endTime';
+    errors.push({ row, field, message });
+  }
+  return { errors, unmatched };
+}
+
 /**
  * A short reading of the week: consecutive days with the same hours are joined, e.g.
  * ["Mon–Fri 09:00–17:00", "Sat 10:00–14:00"]. Empty when the person has no working hours.

@@ -39,7 +39,7 @@ export function CreateStaffForm({ services, onSubmit, cancelTo }: CreateStaffFor
       setError('email', { type: 'server', message: error.message }, { shouldFocus: true });
       return;
     }
-    if (!applyFieldErrors(error, ['fullName', 'email', 'password'], setError)) {
+    if (!applyFieldErrors(error, ['fullName', 'email', 'password', 'serviceIds'], setError)) {
       setFormError(error.message);
     }
   });
@@ -84,6 +84,7 @@ export function CreateStaffForm({ services, onSubmit, cancelTo }: CreateStaffFor
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
+            error={errors.serviceIds?.message}
           />
         )}
       />

@@ -14,21 +14,25 @@ import { ServiceChecklist } from './ServiceChecklist';
 
 interface StaffDetailsFormProps {
   member: AdminStaff;
-  /** Active services: the only ones booking-api lets you assign. */
-  services: readonly { id: string; name: string }[];
+  /** The service catalog, inactive services included. */
+  services: readonly { id: string; name: string; active: boolean }[];
   onSubmit: (values: UpdateStaffValues) => Promise<AppError | null>;
 }
 
 export function StaffDetailsForm({ member, services, onSubmit }: StaffDetailsFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
-  const assignable = new Set(services.map((service) => service.id));
+  // booking-api only lets you assign active services.
+  const assignable = services.filter((service) => service.active);
+  const inactive = new Set(services.filter((service) => !service.active).map(({ id }) => id));
   // Services deactivated since they were assigned cannot be sent back; saving drops them.
-  const dropped = member.services.filter((service) => !assignable.has(service.id));
+  // Services missing from the loaded catalog page are kept as they are.
+  const dropped = member.services.filter((service) => inactive.has(service.id));
   const {
     register,
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<UpdateStaffValues>({
     resolver: zodResolver(updateStaffSchema),
@@ -36,14 +40,21 @@ export function StaffDetailsForm({ member, services, onSubmit }: StaffDetailsFor
     defaultValues: {
       fullName: member.fullName,
       active: member.active,
-      serviceIds: member.services.map((service) => service.id).filter((id) => assignable.has(id)),
+      serviceIds: member.services.map((service) => service.id).filter((id) => !inactive.has(id)),
     },
   });
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
     const error = await onSubmit(values);
-    if (error && !applyFieldErrors(error, ['fullName'], setError)) setFormError(error.message);
+    if (!error) {
+      // The saved details are the new baseline.
+      reset(values);
+      return;
+    }
+    if (!applyFieldErrors(error, ['fullName', 'serviceIds'], setError)) {
+      setFormError(error.message);
+    }
   });
 
   return (
@@ -68,7 +79,7 @@ export function StaffDetailsForm({ member, services, onSubmit }: StaffDetailsFor
         name="serviceIds"
         render={({ field }) => (
           <ServiceChecklist
-            services={services}
+            services={assignable}
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
@@ -77,6 +88,7 @@ export function StaffDetailsForm({ member, services, onSubmit }: StaffDetailsFor
                 ? `No longer offered, removed when you save: ${dropped.map((service) => service.name).join(', ')}.`
                 : undefined
             }
+            error={errors.serviceIds?.message}
           />
         )}
       />

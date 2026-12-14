@@ -5,7 +5,7 @@ import { mockAdmin } from '../../../test/adminHandlers';
 import { admin, api, customer, graphqlError, signInAs, staffUser } from '../../../test/handlers';
 import { renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
-import { AdminStaffListQuery, DeactivateStaffMutation } from '../api';
+import { AdminStaffListQuery, DeactivateStaffMutation, UpdateStaffMutation } from '../api';
 
 const staffItem = (name: string) =>
   within(screen.getByRole('list', { name: 'Staff' }))
@@ -169,6 +169,35 @@ describe('admin staff list', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(within(staffItem('Anna Novak')).getByText('Active')).toBeInTheDocument();
     expect(screen.queryByText(/is hidden from customers/)).not.toBeInTheDocument();
+  });
+
+  it('activates an inactive staff member from the list', async () => {
+    signInAs(admin);
+    const { user } = renderApp('/admin/staff');
+    await user.click(await screen.findByRole('button', { name: 'Activate Olga Rusu' }));
+
+    expect(await screen.findByText('Olga Rusu can be booked again.')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(staffItem('Olga Rusu')).getByText('Active')).toBeInTheDocument();
+    });
+    expect(
+      within(staffItem('Olga Rusu')).getByRole('button', { name: 'Deactivate Olga Rusu' }),
+    ).toBeInTheDocument();
+    expect(mockAdmin.staff[2]?.active).toBe(true);
+    expect(screen.getByRole('heading', { name: 'Staff', level: 1 })).toHaveFocus();
+  });
+
+  it('reports a failed activation and keeps the member inactive', async () => {
+    signInAs(admin);
+    server.use(
+      api.mutation(UpdateStaffMutation, () => graphqlError('BACKEND_UNAVAILABLE', 'down')),
+    );
+    const { user } = renderApp('/admin/staff');
+    await user.click(await screen.findByRole('button', { name: 'Activate Olga Rusu' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(within(staffItem('Olga Rusu')).getByText('Inactive')).toBeInTheDocument();
+    expect(mockAdmin.staff[2]?.active).toBe(false);
   });
 
   it.each([customer, staffUser])('is only for admins ($role)', async (user) => {

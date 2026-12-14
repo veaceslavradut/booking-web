@@ -116,13 +116,19 @@ describe('new staff member', () => {
     server.use(
       api.mutation(CreateStaffMutation, () => {
         calls += 1;
-        return calls === 1
-          ? graphqlError('BAD_USER_INPUT', 'Invalid request', {
-              password: 'must not contain your name',
-            })
-          : graphqlError('BAD_USER_INPUT', 'Inactive services cannot be assigned: 3', {
-              serviceIds: 'contains inactive services',
-            });
+        if (calls === 1) {
+          return graphqlError('BAD_USER_INPUT', 'Invalid request', {
+            password: 'must not contain your name',
+          });
+        }
+        if (calls === 2) {
+          return graphqlError('BAD_USER_INPUT', 'Invalid request', {
+            serviceIds: 'contains inactive services',
+          });
+        }
+        return graphqlError('BAD_USER_INPUT', 'Inactive services cannot be assigned: 3', {
+          tenantId: 'is not allowed',
+        });
       }),
     );
     const { user } = await openForm();
@@ -135,6 +141,14 @@ describe('new staff member', () => {
     expect(screen.getByLabelText('Initial password')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Initial password')).toHaveFocus();
 
+    // A service assignment error is shown on the checklist group.
+    await user.click(screen.getByRole('button', { name: 'Add staff member' }));
+    const services = screen.getByRole('group', { name: 'Services provided' });
+    expect(await within(services).findByText('contains inactive services')).toBeInTheDocument();
+    expect(services).toHaveAccessibleDescription(/contains inactive services/);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // An error with no matching field goes above the form.
     await user.click(screen.getByRole('button', { name: 'Add staff member' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Inactive services cannot be assigned: 3',

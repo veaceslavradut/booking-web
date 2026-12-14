@@ -41,7 +41,8 @@ export function useDeactivateService() {
 
   const deactivateService = useCallback(
     async (id: string): Promise<AppError | null> => {
-      const result = await execute({ id });
+      // The mutation returns a Boolean, so tell the cache which cached queries it makes stale.
+      const result = await execute({ id }, { additionalTypenames: ['Service'] });
       return result.data ? null : toAppError(result.error);
     },
     [execute],

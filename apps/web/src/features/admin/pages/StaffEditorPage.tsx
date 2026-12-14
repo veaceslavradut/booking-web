@@ -25,14 +25,16 @@ export function StaffEditorPage() {
   const { updateStaff } = useUpdateStaff();
   const { replaceWorkingHours } = useReplaceWorkingHours();
   const toast = useToast();
-  // The latest saved state, shown in the heading without waiting for a refetch.
-  const [saved, setSaved] = useState<AdminStaff | null>(null);
-  const member = saved?.id === id ? saved : loaded.member;
+  // The latest saved state, shown without waiting for the refetch. It applies only on top of
+  // the load it was made from, so the refetched member replaces it.
+  const [saved, setSaved] = useState<{ base: AdminStaff | null; member: AdminStaff } | null>(null);
+  const member =
+    saved?.base === loaded.member && saved.member.id === id ? saved.member : loaded.member;
 
   async function saveDetails(values: UpdateStaffValues) {
     const result = await updateStaff(id, values);
     if (result.error) return result.error;
-    setSaved(result.member);
+    setSaved({ base: loaded.member, member: result.member });
     toast.show({ tone: 'success', message: `${result.member.fullName} saved.` });
     return null;
   }
@@ -40,7 +42,7 @@ export function StaffEditorPage() {
   async function saveHours(values: WorkingHoursValues) {
     const result = await replaceWorkingHours(id, fromWorkingHoursForm(values));
     if (result.error) return result.error;
-    setSaved(result.member);
+    setSaved({ base: loaded.member, member: result.member });
     toast.show({ tone: 'success', message: 'Working hours saved.' });
     return null;
   }
@@ -52,16 +54,12 @@ export function StaffEditorPage() {
   );
 
   if (loaded.loading || catalog.loading) return <LoadingState label="Loading the staff member…" />;
-  const error = loaded.error ?? catalog.error;
-  if (error && error.code !== 'NOT_FOUND') {
+  if (loaded.error && loaded.error.code !== 'NOT_FOUND') {
     return (
       <ErrorState
         title="Could not load the staff member"
-        message={error.message}
-        onRetry={() => {
-          loaded.retry();
-          catalog.refresh();
-        }}
+        message={loaded.error.message}
+        onRetry={loaded.retry}
       />
     );
   }
@@ -81,12 +79,21 @@ export function StaffEditorPage() {
       <h1 className={styles.heading}>
         {member.fullName} <ActiveBadge active={member.active} />
       </h1>
-      <StaffDetailsForm
-        key={`details-${member.id}`}
-        member={member}
-        services={catalog.services.filter((service) => service.active)}
-        onSubmit={saveDetails}
-      />
+      {catalog.error ? (
+        // Without the catalog, saving details could drop services; working hours still work.
+        <ErrorState
+          title="Could not load services"
+          message={`Details can be edited once services load. ${catalog.error.message}`}
+          onRetry={catalog.refresh}
+        />
+      ) : (
+        <StaffDetailsForm
+          key={`details-${member.id}`}
+          member={member}
+          services={catalog.services}
+          onSubmit={saveDetails}
+        />
+      )}
       <section className={styles.section}>
         <WorkingHoursForm
           key={`hours-${member.id}`}

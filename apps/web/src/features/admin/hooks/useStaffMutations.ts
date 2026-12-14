@@ -65,7 +65,8 @@ export function useDeactivateStaff() {
   const [{ fetching }, execute] = useMutation(DeactivateStaffMutation);
   const deactivateStaff = useCallback(
     async (id: string): Promise<AppError | null> => {
-      const result = await execute({ id });
+      // The mutation returns a Boolean, so tell the cache which cached queries it makes stale.
+      const result = await execute({ id }, { additionalTypenames: ['Staff'] });
       return result.data ? null : toAppError(result.error);
     },
     [execute],

@@ -4,7 +4,12 @@ import { mockAdmin } from '../../../test/adminHandlers';
 import { admin, api, graphqlError, signInAs } from '../../../test/handlers';
 import { renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
-import { AdminStaffMemberQuery, ReplaceWorkingHoursMutation, UpdateStaffMutation } from '../api';
+import {
+  AdminServicesQuery,
+  AdminStaffMemberQuery,
+  ReplaceWorkingHoursMutation,
+  UpdateStaffMutation,
+} from '../api';
 
 /** Opens the editor of a seeded staff member: 1 Anna Novak, 2 Mark Ellis, 3 Olga Rusu. */
 async function openEditor(id: string, name: string) {
@@ -37,19 +42,22 @@ describe('staff editor', () => {
     expect(within(details).queryByRole('checkbox', { name: 'Beard trim' })).not.toBeInTheDocument();
 
     const hours = hoursForm();
-    expect(within(hours).getByRole('checkbox', { name: 'Monday' })).toBeChecked();
+    expect(within(hours).getByRole('checkbox', { name: 'Works on Monday' })).toBeChecked();
     expect(within(hours).getByLabelText('Monday start')).toHaveValue('09:00');
     expect(within(hours).getByLabelText('Monday end')).toHaveValue('17:00');
     expect(within(hours).getByLabelText('Saturday start')).toHaveValue('10:00');
     expect(within(hours).getByLabelText('Saturday end')).toHaveValue('14:00');
-    expect(within(hours).getByRole('checkbox', { name: 'Sunday' })).not.toBeChecked();
+    expect(within(hours).getByRole('checkbox', { name: 'Works on Sunday' })).not.toBeChecked();
     expect(within(hours).queryByLabelText('Sunday start')).not.toBeInTheDocument();
     expect(within(hours).getByText('Day off')).toBeInTheDocument();
     expect(
       await within(hours).findByText(/Customers can book within these hours \(salon time, UTC\)/),
     ).toBeInTheDocument();
-    // Nothing to save until something changes.
-    expect(saveHoursButton()).toBeDisabled();
+    // Each day is a labelled group, so its inputs are announced together.
+    expect(within(hours).getByRole('group', { name: 'Monday' })).toBeInTheDocument();
+    // Nothing to save until something changes; the button stays focusable and says so.
+    await user.click(saveHoursButton());
+    expect(await within(hoursForm()).findByText('No changes to save.')).toBeInTheDocument();
   });
 
   it('saves name, active flag and services', async () => {
@@ -148,9 +156,9 @@ describe('staff editor', () => {
     const { user } = await openEditor('1', 'Anna Novak');
     const hours = hoursForm();
 
-    await user.click(within(hours).getByRole('checkbox', { name: 'Saturday' }));
+    await user.click(within(hours).getByRole('checkbox', { name: 'Works on Saturday' }));
     expect(within(hours).queryByLabelText('Saturday start')).not.toBeInTheDocument();
-    await user.click(within(hours).getByRole('checkbox', { name: 'Sunday' }));
+    await user.click(within(hours).getByRole('checkbox', { name: 'Works on Sunday' }));
     // A day switched on starts with suggested hours.
     expect(within(hours).getByLabelText('Sunday start')).toHaveValue('09:00');
     expect(within(hours).getByLabelText('Sunday end')).toHaveValue('17:00');
@@ -158,7 +166,6 @@ describe('staff editor', () => {
     await user.type(within(hours).getByLabelText('Sunday start'), '11:00');
     await user.clear(within(hours).getByLabelText('Monday end'));
     await user.type(within(hours).getByLabelText('Monday end'), '18:30');
-    expect(saveHoursButton()).toBeEnabled();
     await user.click(saveHoursButton());
 
     expect(await screen.findByText('Working hours saved.')).toBeInTheDocument();
@@ -171,9 +178,8 @@ describe('staff editor', () => {
       { dayOfWeek: 'SUNDAY', startTime: '11:00', endTime: '17:00' },
     ]);
     // The saved schedule is the new baseline.
-    await waitFor(() => {
-      expect(saveHoursButton()).toBeDisabled();
-    });
+    await user.click(saveHoursButton());
+    expect(await within(hoursForm()).findByText('No changes to save.')).toBeInTheDocument();
     expect(within(hoursForm()).getByLabelText('Monday end')).toHaveValue('18:30');
   });
 
@@ -182,7 +188,7 @@ describe('staff editor', () => {
     const hours = hoursForm();
 
     for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
-      await user.click(within(hours).getByRole('checkbox', { name: day }));
+      await user.click(within(hours).getByRole('checkbox', { name: `Works on ${day}` }));
     }
     await user.click(saveHoursButton());
 
@@ -218,7 +224,7 @@ describe('staff editor', () => {
     await user.clear(mondayEnd);
     await user.type(mondayEnd, '16:00');
     expect(within(hours).queryByText('End after the start time')).not.toBeInTheDocument();
-    await user.click(within(hours).getByRole('checkbox', { name: 'Tuesday' }));
+    await user.click(within(hours).getByRole('checkbox', { name: 'Works on Tuesday' }));
     expect(within(hours).queryByText('Enter a start time')).not.toBeInTheDocument();
     await user.click(saveHoursButton());
 
@@ -241,15 +247,61 @@ describe('staff editor', () => {
     );
     const { user } = await openEditor('1', 'Anna Novak');
 
-    await user.click(within(hoursForm()).getByRole('checkbox', { name: 'Saturday' }));
+    await user.click(within(hoursForm()).getByRole('checkbox', { name: 'Works on Saturday' }));
     await user.click(saveHoursButton());
 
     expect(await within(hoursForm()).findByRole('alert')).toHaveTextContent(
       'Working hours overlap existing bookings',
     );
-    expect(within(hoursForm()).getByRole('checkbox', { name: 'Saturday' })).not.toBeChecked();
+    expect(
+      within(hoursForm()).getByRole('checkbox', { name: 'Works on Saturday' }),
+    ).not.toBeChecked();
     expect(saveHoursButton()).toBeEnabled();
     expect(mockAdmin.staff[0]?.workingHours).toHaveLength(6);
+  });
+
+  it('shows backend validation errors on the day they belong to', async () => {
+    server.use(
+      api.mutation(ReplaceWorkingHoursMutation, () =>
+        // booking-api counts only the days that were sent: with Monday off, [1] is Wednesday.
+        graphqlError('BAD_USER_INPUT', 'Invalid request', {
+          'days[1].endTime': 'must be within opening hours',
+        }),
+      ),
+    );
+    const { user } = await openEditor('1', 'Anna Novak');
+
+    await user.click(within(hoursForm()).getByRole('checkbox', { name: 'Works on Monday' }));
+    await user.click(saveHoursButton());
+
+    const wednesdayEnd = within(hoursForm()).getByLabelText('Wednesday end');
+    await waitFor(() => {
+      expect(wednesdayEnd).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(wednesdayEnd).toHaveAccessibleDescription('must be within opening hours');
+    expect(wednesdayEnd).toHaveFocus();
+    expect(within(hoursForm()).getByLabelText('Wednesday start')).not.toHaveAttribute(
+      'aria-invalid',
+    );
+    expect(within(hoursForm()).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps working hours editable when the services fail to load', async () => {
+    server.use(
+      api.query(AdminServicesQuery, () => graphqlError('BACKEND_UNAVAILABLE', 'down'), {
+        once: true,
+      }),
+    );
+    const { user } = await openEditor('1', 'Anna Novak');
+
+    expect(screen.getByRole('heading', { name: 'Could not load services' })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Details' })).not.toBeInTheDocument();
+    await user.click(within(hoursForm()).getByRole('checkbox', { name: 'Works on Saturday' }));
+    await user.click(saveHoursButton());
+    expect(await screen.findByText('Working hours saved.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('form', { name: 'Details' })).toBeInTheDocument();
   });
 
   it('says so when the staff member does not exist', async () => {

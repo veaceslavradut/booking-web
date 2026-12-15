@@ -11,7 +11,20 @@ React and TypeScript frontend with a GraphQL BFF for the separate
 - `apps/bff`: GraphQL BFF (GraphQL Yoga) that talks to booking-api REST; see [docs/bff.md](docs/bff.md)
 - `packages/graphql`: the GraphQL schema generated from the BFF, used by the web codegen
 
-## Development
+## Quick start (demo mode)
+
+No backend needed: the SPA answers GraphQL in the browser with seeded sample data (MSW).
+
+```sh
+npm i && npm run dev:demo
+```
+
+Open http://localhost:5173 and sign in with `customer@booking.local` / `Customer123!`,
+`anna@booking.local` / `Staff123!` or `admin@booking.local` / `Admin123!` (public demo accounts
+that exist only in the sample data). `npm run build:demo` builds a static demo for
+Vercel/Netlify. See [docs/demo-mode.md](docs/demo-mode.md).
+
+## Development (full mode with booking-api)
 
 1. Start booking-api (from its repository): `docker compose up`. It listens on
    `http://localhost:8080` with demo users `customer@booking.local` / `Customer123!` and
@@ -42,5 +55,14 @@ npm run test           # or test:coverage
 npm run build
 npm run generate       # regenerate REST + GraphQL types (CI checks they are up to date)
 ```
+
+End-to-end smoke tests (Playwright, against a demo-mode build):
+
+```sh
+npm run e2e
+```
+
+See [docs/e2e.md](docs/e2e.md) for the browser setup, the fixed clock and regenerating
+screenshots.
 
 No credentials or paid services are required for local development or tests.

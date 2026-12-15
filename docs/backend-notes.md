@@ -33,6 +33,21 @@ need the owner's agreement.
   fake provider.
 - Assistant AI calls are paid; booking-api falls back to a rule-based parser without credentials.
 
+## Copies of backend behaviour in demo mode
+
+Demo mode ([demo-mode.md](demo-mode.md)) replaces the BFF and booking-api with an in-browser
+mock, which copies some backend behaviour by hand. When booking-api changes these, update the
+copies in `apps/web/src/demo/`:
+
+- Seed data: `seed.ts` mirrors `db/demo/R__demo_data.sql` (plus extra demo-only data; Anna's
+  Thursday/Friday 12:00–20:00 shift is demo-only, for the assistant's example request).
+- Checkout: 31-minute checkout pages, reused while 5 minutes remain, hold extended 5 minutes past
+  them (`PaymentService`).
+- Availability rules: 15-minute slot step, 15-minute payment hold, 90-day booking horizon
+  (`model.ts`, `availability.ts`).
+- Assistant: `assistant.ts` ports the core of `RuleBasedIntentParser` and `AssistantService`.
+- Error codes and messages follow the BFF's mapping of booking-api errors.
+
 ## Deployment requirement: client IP behind the BFF
 
 booking-api rate-limits login and registration per client IP (`AUTH_REQUESTS_PER_MINUTE`,

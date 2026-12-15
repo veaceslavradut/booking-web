@@ -8,7 +8,10 @@
     "preview": "vite preview",
     "test": "vitest run --config vitest.config.ts",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
-    "generate": "graphql-codegen --config codegen.ts"
+    "generate": "graphql-codegen --config codegen.ts",
+    "dev:demo": "cross-env VITE_DEMO_MODE=true vite",
+    "build:demo": "tsc -b && cross-env VITE_DEMO_MODE=true vite build",
+    "preview:demo": "cross-env VITE_DEMO_MODE=true vite preview"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
@@ -33,6 +36,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "@vitest/coverage-v8": "^5.1.2",
+    "cross-env": "^10.1.0",
     "graphql": "^16.15.0",
     "jsdom": "^31.3.0",
     "msw": "^3.0.10",

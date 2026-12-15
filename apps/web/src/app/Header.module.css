@@ -22,6 +22,12 @@
 
 .brand {
   grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.home {
   color: var(--color-accent);
   font-size: 1.25rem;
   font-weight: 800;

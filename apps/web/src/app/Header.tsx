@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { Button } from '../components/Button';
+import { config } from '../config';
 import { useToast } from '../components/toast/toastContext';
 import { useAuth } from '../features/auth/authContext';
 import type { Role } from '../features/auth/types';
+import { DemoBadge } from './DemoBadge';
 import styles from './Header.module.css';
 
 /** 'guest' means signed out. */
@@ -45,9 +47,12 @@ export function Header() {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <Link to="/" className={styles.brand}>
-          Booking
-        </Link>
+        <div className={styles.brand}>
+          <Link to="/" className={styles.home}>
+            Booking
+          </Link>
+          {config.demoMode && <DemoBadge />}
+        </div>
         <nav aria-label="Main" className={styles.nav}>
           {items.map((item) => (
             <NavLink

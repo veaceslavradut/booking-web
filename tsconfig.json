@@ -6,6 +6,9 @@
     },
     {
       "path": "./apps/bff"
+    },
+    {
+      "path": "./apps/e2e"
     }
   ]
 }

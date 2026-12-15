@@ -39,7 +39,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['apps/bff/**/*.ts'],
+    files: ['apps/bff/**/*.ts', 'apps/e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   {

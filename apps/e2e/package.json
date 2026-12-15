@@ -1,0 +1,13 @@
+{
+  "name": "@booking-web/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test --project=chromium",
+    "e2e:ui": "playwright test --project=chromium --ui",
+    "screenshots": "playwright test --project=screenshots"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

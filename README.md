@@ -14,6 +14,7 @@ frontend plus a GraphQL BFF for the Spring Boot
 ![GraphQL Yoga](https://img.shields.io/badge/GraphQL-Yoga-E10098?logo=graphql&logoColor=white)
 ![Node](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)
 ![Playwright](https://img.shields.io/badge/tested%20with-Playwright-2EAD33?logo=playwright&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Live demo
 
@@ -258,6 +259,10 @@ docs/               guides, ADRs, screenshots
 - [docs/e2e.md](docs/e2e.md): Playwright setup, fixed clock, screenshots
 - [docs/backend-notes.md](docs/backend-notes.md): booking-api contract notes and open requests
 - [docs/adr/0001-session-cookie.md](docs/adr/0001-session-cookie.md): ADR 0001, session cookie
+
+## License
+
+[MIT](LICENSE) © 2026 Veaceslav Radut
 
 ---
 

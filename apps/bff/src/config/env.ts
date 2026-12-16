@@ -43,6 +43,11 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Defaults to true outside production. */
   GRAPHIQL: booleanString.optional(),
+  /**
+   * Prometheus metrics on GET /metrics, without authentication. Defaults to true outside
+   * production; enable it in production only where the BFF port is private (as in Compose).
+   */
+  METRICS_ENABLED: booleanString.optional(),
 });
 
 export interface Env {
@@ -55,6 +60,7 @@ export interface Env {
   backendTimeoutMs: number;
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
   graphiql: boolean;
+  metricsEnabled: boolean;
 }
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -77,5 +83,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     backendTimeoutMs: raw.BACKEND_TIMEOUT_MS,
     logLevel: raw.LOG_LEVEL,
     graphiql: raw.GRAPHIQL ?? !isProduction,
+    metricsEnabled: raw.METRICS_ENABLED ?? !isProduction,
   };
 }

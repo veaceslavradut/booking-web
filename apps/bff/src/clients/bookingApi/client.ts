@@ -1,4 +1,4 @@
-import createClient from 'openapi-fetch';
+import createClient, { type Middleware } from 'openapi-fetch';
 import type { components, paths } from '../generated/booking-api.js';
 import { BookingApiError, httpError, transportError } from './errors.js';
 
@@ -88,6 +88,8 @@ export interface BookingApiOptions {
   baseUrl: string;
   timeoutMs: number;
   fetch?: (request: Request) => Promise<Response>;
+  /** openapi-fetch middleware, e.g. metrics. */
+  middleware?: Middleware[];
 }
 
 interface FetchResult<T> {
@@ -101,6 +103,7 @@ export function createBookingApi(options: BookingApiOptions): BookingApiFactory 
     baseUrl: options.baseUrl,
     ...(options.fetch ? { fetch: options.fetch } : {}),
   });
+  if (options.middleware?.length) client.use(...options.middleware);
 
   return {
     forCaller(caller) {

@@ -13,6 +13,7 @@ describe('loadEnv', () => {
       backendTimeoutMs: 10_000,
       logLevel: 'info',
       graphiql: true,
+      metricsEnabled: true,
     });
   });
 
@@ -20,6 +21,9 @@ describe('loadEnv', () => {
     const env = loadEnv({ NODE_ENV: 'production' });
     expect(env.sessionCookie.secure).toBe(true);
     expect(env.graphiql).toBe(false);
+    // /metrics has no authentication: opt in where the port is private.
+    expect(env.metricsEnabled).toBe(false);
+    expect(loadEnv({ NODE_ENV: 'production', METRICS_ENABLED: 'true' }).metricsEnabled).toBe(true);
   });
 
   it('parses explicit values', () => {

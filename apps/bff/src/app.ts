@@ -6,6 +6,8 @@ import type { Env } from './config/env.js';
 import { createContextFactory, type GraphQLContext, type ServerContext } from './context.js';
 import { createMaskError } from './graphql/errors.js';
 import type { Logger } from './logger.js';
+import { useGraphqlTracing } from './observability/graphqlTracing.js';
+import { useMetrics, useMetricsEndpoint, type Metrics } from './observability/metrics.js';
 import { resolvers } from './schema/resolvers/index.js';
 import { typeDefs } from './schema/typeDefs.js';
 
@@ -19,9 +21,11 @@ export interface AppDeps {
   >;
   logger: Logger;
   bookingApi: BookingApiFactory;
+  /** Prometheus metrics: recorded by a plugin and served on GET /metrics. Omit to disable. */
+  metrics?: Metrics | undefined;
 }
 
-export function createApp({ env, logger, bookingApi }: AppDeps) {
+export function createApp({ env, logger, bookingApi, metrics }: AppDeps) {
   return createYoga<ServerContext, GraphQLContext>({
     schema: createSchema<GraphQLContext>({ typeDefs, resolvers }),
     graphqlEndpoint: '/graphql',
@@ -36,7 +40,14 @@ export function createApp({ env, logger, bookingApi }: AppDeps) {
       methods: ['GET', 'POST', 'OPTIONS'],
       allowedHeaders: ['Content-Type', CSRF_HEADER],
     },
-    plugins: [useCookies(), useCSRFPrevention({ requestHeaders: [CSRF_HEADER] })],
+    plugins: [
+      // First: answers GET /metrics before CSRF prevention, which only concerns GraphQL.
+      ...(metrics ? [useMetricsEndpoint(metrics)] : []),
+      useCookies(),
+      useCSRFPrevention({ requestHeaders: [CSRF_HEADER] }),
+      useGraphqlTracing(),
+      ...(metrics ? [useMetrics(metrics)] : []),
+    ],
     context: createContextFactory({
       bookingApi,
       sessionCookie: env.sessionCookie,

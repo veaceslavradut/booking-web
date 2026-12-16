@@ -49,6 +49,11 @@ services:
       TRUST_PROXY: 'true'
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GRAPHIQL: ${GRAPHIQL:-false}
+      # Prometheus metrics on the BFF's own port (not proxied by nginx): GET http://bff:4000/metrics.
+      METRICS_ENABLED: ${METRICS_ENABLED:-true}
+      # Tracing is off while empty; the observability profile's Jaeger: http://jaeger:4318.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-booking-bff}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     # Longer than the BFF's own 10 s forced-exit timeout.
@@ -70,3 +75,14 @@ services:
     image: booking-web:demo
     ports:
       - '127.0.0.1:${DEMO_PORT:-3001}:8080'
+
+  # Trace viewer, with an OTLP receiver. Start it with --profile observability and set
+  # OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318 in .env; UI on http://localhost:16686.
+  jaeger:
+    <<: *hardening
+    profiles: [observability]
+    # In-memory trace storage: cap it.
+    mem_limit: 512m
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - '127.0.0.1:${JAEGER_UI_PORT:-16686}:16686'

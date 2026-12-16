@@ -18,7 +18,7 @@ frontend plus a GraphQL BFF for the Spring Boot
 
 ## Live demo
 
-**Live demo:** _coming soon_ (TODO: add the Vercel/Netlify URL after the first deploy)
+**Live demo:** https://booking-web-bice-iota.vercel.app (Vercel, redeployed on every push to `main`)
 
 | Role     | Email                    | Password       |
 | -------- | ------------------------ | -------------- |

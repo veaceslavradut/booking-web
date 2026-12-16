@@ -71,7 +71,9 @@ To host the real app, run the Docker images on any VM (see [docker.md](docker.md
    ([backend notes](backend-notes.md)).
 2. Run `web` and `bff` with `compose.yaml`, with `BOOKING_API_BASE_URL` pointing to booking-api.
 3. Put an HTTPS reverse proxy (Caddy, Traefik, nginx, a cloud load balancer) in front of the
-   `web` container only. The BFF stays internal behind the web container's `/graphql` proxy.
+   `web` container only. The BFF stays internal behind the web container's `/graphql` proxy;
+   keep its port private, as it also serves unauthenticated Prometheus metrics on `/metrics`
+   ([observability.md](observability.md)).
 4. In `.env` set:
    - `SESSION_COOKIE_SECURE=true`
    - `BFF_ALLOWED_ORIGINS=https://your-domain.example` (the public origin)

@@ -52,7 +52,8 @@ docker build -f apps/web/Dockerfile --build-arg VITE_DEMO_MODE=true -t booking-w
 | runtime     | `node:26-alpine` with production `node_modules` and `dist/`, running as user **`node`** (non-root). npm, npx, yarn and corepack are removed. |
 
 `NODE_ENV=production`, `NODE_OPTIONS=--enable-source-maps` (stack traces point at TypeScript
-lines), port **4000**, command `node dist/main.js`. Healthcheck: `GET /health`.
+lines), port **4000**, command `node --import ./dist/instrumentation.js dist/main.js` (the
+preload starts OpenTelemetry only when an OTLP endpoint is set). Healthcheck: `GET /health`.
 Configuration is the same as in development (see [bff.md](bff.md) and
 `apps/bff/.env.example`).
 
@@ -144,12 +145,31 @@ docker compose --profile demo up --build demo
 Open http://localhost:3001. The demo image answers GraphQL in the browser
 ([demo-mode.md](demo-mode.md)); no BFF or booking-api is started.
 
+### d) Observability: Jaeger traces and metrics
+
+The `jaeger` service (`jaegertracing/jaeger:2.23.0`) belongs to the `observability` profile. Set
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318` in `.env`, then add the profile to option a or b:
+
+```sh
+docker compose -f compose.yaml -f compose.backend.yaml --profile observability up --build
+```
+
+Jaeger UI: http://localhost:16686 (service `booking-bff`). Metrics stay internal (nginx does
+not proxy `/metrics`):
+
+```sh
+docker compose exec bff wget -qO- http://127.0.0.1:4000/metrics
+```
+
+See [observability.md](observability.md).
+
 ### Stop
 
 ```sh
 docker compose down                                          # option a
 docker compose -f compose.yaml -f compose.backend.yaml down  # option b
 docker compose --profile demo down                           # option c
+docker compose -f compose.yaml -f compose.backend.yaml --profile observability down  # option d
 ```
 
 Add `-v` to the option b command only to **wipe the backend database** (the `postgres-data`
@@ -159,20 +179,24 @@ volume).
 
 From `.env.example`; all are optional.
 
-| Variable                | Default                            | Used for                                                                                  |
-| ----------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| `WEB_PORT`              | `3000`                             | Host port of the app.                                                                     |
-| `DEMO_PORT`             | `3001`                             | Host port of the demo image.                                                              |
-| `BOOKING_API_BASE_URL`  | `http://host.docker.internal:8080` | booking-api as seen from the BFF container. Ignored with `compose.backend.yaml`.          |
-| `BOOKING_API_DIR`       | `../booking-api`                   | booking-api checkout used by `compose.backend.yaml`.                                      |
-| `BFF_ALLOWED_ORIGINS`   | `http://localhost:${WEB_PORT}`     | Browser origins allowed to call the BFF with the cookie. Must match the address you open. |
-| `TRUSTED_PROXY_CIDRS`   | (empty)                            | Address range of a proxy in front of nginx; enables `real_ip` (see above).                |
-| `SESSION_COOKIE_SECURE` | `false`                            | `true` when the site is served over HTTPS (otherwise the cookie also travels over http).  |
-| `LOG_LEVEL`             | `info`                             | BFF log level (pino).                                                                     |
-| `GRAPHIQL`              | `false`                            | `true` enables GraphiQL on the BFF.                                                       |
-| `VITE_CURRENCY`         | `EUR`                              | Display currency, baked into the SPA at build time (rebuild after a change).              |
-| `POSTGRES_PORT`         | `5432`                             | booking-api's compose: host port of PostgreSQL (option b).                                |
-| `APP_PORT`              | `8080`                             | booking-api's compose: host port of booking-api (option b).                               |
+| Variable                      | Default                            | Used for                                                                                  |
+| ----------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| `WEB_PORT`                    | `3000`                             | Host port of the app.                                                                     |
+| `DEMO_PORT`                   | `3001`                             | Host port of the demo image.                                                              |
+| `BOOKING_API_BASE_URL`        | `http://host.docker.internal:8080` | booking-api as seen from the BFF container. Ignored with `compose.backend.yaml`.          |
+| `BOOKING_API_DIR`             | `../booking-api`                   | booking-api checkout used by `compose.backend.yaml`.                                      |
+| `BFF_ALLOWED_ORIGINS`         | `http://localhost:${WEB_PORT}`     | Browser origins allowed to call the BFF with the cookie. Must match the address you open. |
+| `TRUSTED_PROXY_CIDRS`         | (empty)                            | Address range of a proxy in front of nginx; enables `real_ip` (see above).                |
+| `SESSION_COOKIE_SECURE`       | `false`                            | `true` when the site is served over HTTPS (otherwise the cookie also travels over http).  |
+| `LOG_LEVEL`                   | `info`                             | BFF log level (pino).                                                                     |
+| `GRAPHIQL`                    | `false`                            | `true` enables GraphiQL on the BFF.                                                       |
+| `METRICS_ENABLED`             | `true`                             | Prometheus metrics on the BFF's `GET /metrics` (internal, not proxied by nginx).          |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | (empty = tracing off)              | OTLP/HTTP collector for traces; `http://jaeger:4318` with the `observability` profile.    |
+| `OTEL_SERVICE_NAME`           | `booking-bff`                      | Service name in traces.                                                                   |
+| `JAEGER_UI_PORT`              | `16686`                            | Host port of the Jaeger UI (`observability` profile).                                     |
+| `VITE_CURRENCY`               | `EUR`                              | Display currency, baked into the SPA at build time (rebuild after a change).              |
+| `POSTGRES_PORT`               | `5432`                             | booking-api's compose: host port of PostgreSQL (option b).                                |
+| `APP_PORT`                    | `8080`                             | booking-api's compose: host port of booking-api (option b).                               |
 
 ## Troubleshooting
 

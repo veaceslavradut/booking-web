@@ -105,6 +105,10 @@ Key decisions:
   CI fails if generated code is out of date.
 - **Faithful demo mode.** The MSW handlers mirror backend rules: 15-minute slot step, payment
   hold, 90-day booking horizon and a TypeScript port of the assistant parser.
+- **Observability in the BFF.** Prometheus metrics on `/metrics` (GraphQL and booking-api
+  latency, errors by code) with bounded labels, and optional OpenTelemetry tracing that follows
+  a request from the BFF's HTTP entry through GraphQL to booking-api
+  ([docs/observability.md](docs/observability.md)).
 - **Route-level code splitting** with React Router lazy routes; a tab left open across a
   redeploy reloads once to the new version instead of failing on a missing chunk.
 
@@ -113,7 +117,7 @@ Key decisions:
 | Area              | Tools                                                                                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Web               | React 19, TypeScript (strict), Vite 7, React Router, urql, React Hook Form + Zod, date-fns, Radix Alert Dialog, CSS Modules                                        |
-| BFF               | Node.js 22+, GraphQL Yoga, openapi-fetch, openapi-typescript, Zod (env), pino                                                                                      |
+| BFF               | Node.js 22+, GraphQL Yoga, openapi-fetch, openapi-typescript, Zod (env), pino, prom-client (Prometheus), OpenTelemetry (OTLP)                                      |
 | Shared            | `packages/graphql` (schema SDL), graphql-codegen (client preset, typescript-resolvers)                                                                             |
 | Testing           | Vitest, React Testing Library, user-event, MSW, supertest, Playwright, `@vitest/coverage-v8`                                                                       |
 | Tooling and infra | ESLint (typescript-eslint strict, react-hooks, jsx-a11y), Prettier, Husky + lint-staged, Docker (nginx, Node.js), Docker Compose, GitHub Actions, Vercel / Netlify |
@@ -173,10 +177,13 @@ docker compose -f compose.yaml -f compose.backend.yaml up --build
 
 # demo mode only, no backend
 docker compose --profile demo up --build demo
+
+# full stack + Jaeger traces (set OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318 in .env)
+docker compose -f compose.yaml -f compose.backend.yaml --profile observability up --build
 ```
 
-App: http://localhost:3000 (demo: http://localhost:3001). Optional settings: copy `.env.example`
-to `.env`. See [docs/docker.md](docs/docker.md).
+App: http://localhost:3000 (demo: http://localhost:3001, Jaeger: http://localhost:16686).
+Optional settings: copy `.env.example` to `.env`. See [docs/docker.md](docs/docker.md).
 
 ### Deploy
 
@@ -244,6 +251,7 @@ apps/
     src/schema/       type definitions and resolvers
     src/services/     use cases and DTO → GraphQL mapping
     src/clients/      typed booking-api REST client + generated OpenAPI types
+    src/observability/ Prometheus metrics, OpenTelemetry tracing
   e2e/              Playwright smoke tests and screenshot capture
 packages/
   graphql/          shared GraphQL schema (generated from the BFF)
@@ -253,6 +261,7 @@ docs/               guides, ADRs, screenshots
 ## Documentation
 
 - [docs/bff.md](docs/bff.md): GraphQL BFF layers, error codes, operations
+- [docs/observability.md](docs/observability.md): Prometheus metrics, OpenTelemetry tracing, Jaeger
 - [docs/demo-mode.md](docs/demo-mode.md): how the in-browser demo works
 - [docs/docker.md](docs/docker.md): images, Compose, variables, troubleshooting
 - [docs/deploy.md](docs/deploy.md): Vercel / Netlify demo and full-stack hosting

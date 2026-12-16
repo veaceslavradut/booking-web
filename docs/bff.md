@@ -26,6 +26,8 @@ flowchart LR
 | `src/session.ts`          | httpOnly session cookie (see [ADR 0001](adr/0001-session-cookie.md)).                                    |
 | `src/context.ts`          | Builds per-request services bound to the caller's token and IP.                                          |
 | `src/config/env.ts`       | Environment validated with Zod; the process fails fast on bad config.                                    |
+| `src/observability/`      | Prometheus metrics, GraphQL tracing plugin, OpenTelemetry setup ([observability.md](observability.md)).  |
+| `src/instrumentation.ts`  | Preloaded with `node --import`; starts tracing only when an OTLP endpoint is set.                        |
 
 Generated code (committed, checked in CI):
 
@@ -49,7 +51,8 @@ Every error has `extensions.code`. Validation errors also carry `extensions.fiel
 | `BACKEND_UNAVAILABLE`   | booking-api unreachable, timed out, 502 or 503                                       |
 | `INTERNAL_SERVER_ERROR` | anything else; the message is masked and the error is logged                         |
 
-Scalar and query validation errors come from GraphQL itself and have no code.
+Requests rejected before execution get GraphQL Yoga's own codes, e.g.
+`GRAPHQL_VALIDATION_FAILED` for an invalid query and `BAD_REQUEST` for a query that does not parse.
 
 ## Scalars
 
@@ -115,8 +118,36 @@ Scalar and query validation errors come from GraphQL itself and have no code.
   salon); `timeZone` only sets the offset of the suggested times. `interpretedBy` is `AI` when
   Claude read the request and `RULES` for booking-api's built-in parser.
 
+## Observability
+
+- **Metrics:** `GET /metrics` (Prometheus text format) with GraphQL operation latency, errors by
+  `extensions.code`, booking-api call latency by path template, and Node.js process metrics. On
+  by default; keep the BFF port private.
+- **Tracing (optional):** OpenTelemetry over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set:
+  incoming HTTP, one span per GraphQL operation, booking-api calls, W3C `traceparent`
+  propagation and `trace_id`/`span_id` in log lines.
+
+Details, the metrics list and a Jaeger walkthrough: [observability.md](observability.md).
+
 ## Configuration
 
 See [`apps/bff/.env.example`](../apps/bff/.env.example). In development the BFF reads
 `apps/bff/.env` if it exists; GraphiQL is available at `http://localhost:4000/graphql`.
 Health check: `GET /health`.
+
+| Variable                      | Default                 | Notes                                                                      |
+| ----------------------------- | ----------------------- | -------------------------------------------------------------------------- |
+| `NODE_ENV`                    | `development`           | `development`, `test` or `production`.                                     |
+| `PORT`                        | `4000`                  | HTTP port (`/graphql`, `/health`, `/metrics`).                             |
+| `BOOKING_API_BASE_URL`        | `http://localhost:8080` | booking-api base URL.                                                      |
+| `BFF_ALLOWED_ORIGINS`         | `http://localhost:5173` | Comma-separated exact origins allowed to send the session cookie.          |
+| `SESSION_COOKIE_NAME`         | `booking_session`       | Letters, digits, `_` or `-`.                                               |
+| `SESSION_COOKIE_SECURE`       | `true` in production    | Keep `false` on plain `http://localhost`.                                  |
+| `TRUST_PROXY`                 | `false`                 | `true` only behind a proxy that sets `X-Forwarded-For`.                    |
+| `BACKEND_TIMEOUT_MS`          | `10000`                 | Timeout of each booking-api call.                                          |
+| `LOG_LEVEL`                   | `info`                  | pino level.                                                                |
+| `GRAPHIQL`                    | `true` outside prod     | GraphiQL on `/graphql`.                                                    |
+| `METRICS_ENABLED`             | `true` outside prod     | Prometheus metrics on `GET /metrics` (no auth; keep the port private).     |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | (empty = tracing off)   | OTLP/HTTP collector, e.g. `http://localhost:4318`.                         |
+| `OTEL_SERVICE_NAME`           | `booking-bff`           | Service name in traces.                                                    |
+| `OTEL_SDK_DISABLED`           | (empty)                 | `true` turns tracing off. Other standard `OTEL_EXPORTER_OTLP_*` also work. |

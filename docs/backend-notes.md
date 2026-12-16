@@ -15,6 +15,18 @@ need the owner's agreement.
   `admin@booking.local` / `Admin123!` and `customer@booking.local` / `Customer123!` and uses the
   fake payment provider, so no Stripe keys are needed.
 
+## Running booking-api with booking-web's Compose
+
+See [docker.md](docker.md). What booking-web assumes about booking-api's `compose.yaml`:
+
+- The API service is called `app`, listens on 8080 and its image has a healthcheck (`HEALTHCHECK` in its Dockerfile); `compose.backend.yaml`
+  includes the file and points the BFF to `http://app:8080`.
+- All host ports are bound to `127.0.0.1` (8080, PostgreSQL `POSTGRES_PORT`, Mailpit 1025/8025).
+  On Linux the BFF container therefore may not reach a host-run booking-api through
+  `host.docker.internal`; use the `compose.backend.yaml` overlay instead.
+- Its compose defaults `SERVER_FORWARD_HEADERS_STRATEGY` to `none`. For per-client rate limits
+  behind the BFF, set it to `native` (see below).
+
 ## Behaviour the BFF relies on
 
 - A request with an invalid or expired bearer token gets 401 even on `permitAll` endpoints

@@ -3,7 +3,11 @@
 React and TypeScript frontend with a GraphQL BFF for the separate
 [booking-api](https://github.com/veaceslavradut/booking-api) Spring Boot backend.
 
-> Work in progress. The full README (live demo, screenshots, architecture) comes at the end.
+**Live demo:** TODO: add the Vercel/Netlify URL after the first deploy ([docs/deploy.md](docs/deploy.md)).
+Demo accounts: `customer@booking.local` / `Customer123!`, `anna@booking.local` / `Staff123!`,
+`admin@booking.local` / `Admin123!`.
+
+> Work in progress. The full README (screenshots, architecture) comes at the end.
 
 ## Packages
 
@@ -45,6 +49,31 @@ cookie stays first-party.
 The session is an httpOnly cookie set by the BFF; the browser never sees the JWT
 ([ADR 0001](docs/adr/0001-session-cookie.md)).
 
+## Docker
+
+Images for the SPA (nginx, which also proxies `/graphql` to the BFF) and the BFF, run with
+Docker Compose. Optional settings: copy `.env.example` to `.env`.
+
+```sh
+# web + BFF; booking-api already running on the host (port 8080)
+docker compose up --build
+
+# web + BFF + booking-api, PostgreSQL and Mailpit (booking-api checked out in ../booking-api)
+docker compose -f compose.yaml -f compose.backend.yaml up --build
+
+# demo mode only, no backend
+docker compose --profile demo up --build demo
+```
+
+The app runs on http://localhost:3000 (demo: http://localhost:3001). See
+[docs/docker.md](docs/docker.md) for the images, variables and troubleshooting.
+
+## Deploy
+
+The live demo is a static demo-mode build; `vercel.json` and `netlify.toml` are ready, so
+importing the repository is enough. See [docs/deploy.md](docs/deploy.md), which also covers
+hosting the full stack.
+
 ## Quality gates
 
 ```sh
@@ -64,5 +93,10 @@ npm run e2e
 
 See [docs/e2e.md](docs/e2e.md) for the browser setup, the fixed clock and regenerating
 screenshots.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs three jobs on pushes to `main` and on pull requests:
+`validate` (generated code, format, lint, typecheck, tests with coverage, build), `e2e`
+(Playwright against the demo build) and `docker` (builds the web, demo and BFF images and
+smoke-tests that they start and serve; nothing is pushed).
 
 No credentials or paid services are required for local development or tests.

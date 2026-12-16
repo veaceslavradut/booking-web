@@ -14,6 +14,19 @@ export default defineConfig(({ mode }) => {
       // Same origin for the SPA and the BFF, so the httpOnly session cookie is first-party.
       proxy: { '/graphql': 'http://localhost:4000' },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // React and the router change less often than the app: a separately cached chunk.
+          // TODO(vite 8): Rolldown replaces function-form manualChunks with advancedChunks.
+          manualChunks(id) {
+            return /[\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(id)
+              ? 'react'
+              : undefined;
+          },
+        },
+      },
+    },
     preview: {
       port: 4173,
       proxy: { '/graphql': 'http://localhost:4000' },

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Outlet, useLocation, useMatches } from 'react-router';
+import { Outlet, useLocation, useMatches, useNavigation } from 'react-router';
 import styles from './AppLayout.module.css';
 import { Header } from './Header';
 
@@ -49,14 +49,25 @@ export function AppLayout() {
   const mainRef = useRef<HTMLElement>(null);
   useDocumentTitle();
   useFocusOnNavigate(mainRef);
+  // A page's code chunk is loading (lazy routes): the current page stays until it arrives.
+  const loadingPage = useNavigation().state === 'loading';
 
   return (
     <div className={styles.shell}>
       <a href="#main" className={styles.skipLink}>
         Skip to content
       </a>
+      {loadingPage && (
+        <div className={styles.progress} role="progressbar" aria-label="Loading page" />
+      )}
       <Header />
-      <main id="main" ref={mainRef} className={styles.main} tabIndex={-1}>
+      <main
+        id="main"
+        ref={mainRef}
+        className={styles.main}
+        tabIndex={-1}
+        aria-busy={loadingPage || undefined}
+      >
         <Outlet />
       </main>
       <footer className={styles.footer}>Demo booking app · React, GraphQL BFF, Spring Boot</footer>

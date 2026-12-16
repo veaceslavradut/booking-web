@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AppProviders } from './app/AppProviders';
 import { routes } from './app/routes';
+import { reloadForNewVersion } from './lib/chunkErrors';
 import './styles/global.css';
 
 async function bootstrap() {
@@ -19,6 +20,12 @@ async function bootstrap() {
 
   const container = document.getElementById('root');
   if (!container) throw new Error('Root element #root was not found');
+
+  // A page chunk from an older deploy is gone: load the new version once. Without
+  // preventDefault the import still rejects, so a second failure shows RouteErrorPage.
+  window.addEventListener('vite:preloadError', () => {
+    reloadForNewVersion();
+  });
 
   const router = createBrowserRouter(routes);
 

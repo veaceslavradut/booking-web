@@ -42,3 +42,47 @@
 .skipLink:focus {
   transform: none;
 }
+
+/* Indeterminate bar along the top edge while a lazy page loads. */
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  width: 30%;
+  height: 3px;
+  background: var(--color-accent);
+  /* Appears only after 150 ms, so chunks served from cache do not flash it. */
+  opacity: 0;
+  animation:
+    show 0s 150ms forwards,
+    progress 1s 150ms ease-in-out infinite;
+}
+
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    width: 100%;
+    animation: show-dimmed 0s 150ms forwards;
+  }
+
+  @keyframes show-dimmed {
+    to {
+      opacity: 0.6;
+    }
+  }
+}

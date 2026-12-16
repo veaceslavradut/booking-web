@@ -1,10 +1,17 @@
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, parsePath, RouterProvider } from 'react-router';
+import { beforeAll } from 'vitest';
 import type { Client } from 'urql';
 import { AppProviders } from '../app/AppProviders';
-import { routes } from '../app/routes';
+import { lazyPages, routes } from '../app/routes';
 import type { UrqlClientOptions } from '../app/urqlClient';
+
+// Load (and let Vite transform) every code-split page once per test file, before the first
+// test: otherwise that test pays for it inside its findBy/waitFor timeouts.
+beforeAll(async () => {
+  await Promise.all(Object.values(lazyPages).map((load) => load()));
+}, 30_000);
 
 interface RenderAppOptions {
   state?: unknown;

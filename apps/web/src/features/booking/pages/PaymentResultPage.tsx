@@ -16,6 +16,15 @@ type Outcome = 'success' | 'cancelled';
  * Where checkout sends the customer back: /payment/success?booking=7 or
  * /payment/cancelled?booking=7. Shows the booking's real status, not the URL's claim.
  */
+/** Route components without props, for the router's lazy loading. */
+export function PaymentSuccessPage() {
+  return <PaymentResultPage outcome="success" />;
+}
+
+export function PaymentCancelledPage() {
+  return <PaymentResultPage outcome="cancelled" />;
+}
+
 export function PaymentResultPage({ outcome }: { outcome: Outcome }) {
   const [params] = useSearchParams();
   const id = params.get('booking');

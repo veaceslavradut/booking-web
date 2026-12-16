@@ -23,6 +23,26 @@ describe('route guards', () => {
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
   });
 
+  it('sends a guest deep-linking to a lazy admin page to sign-in without an error screen', async () => {
+    const { router } = renderApp('/admin/staff');
+
+    expect(await screen.findByLabelText('Email')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.state).toEqual({ from: '/admin/staff' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  });
+
+  it('denies a customer deep-linking to a lazy admin page, inside the app shell', async () => {
+    signInAs(customer);
+    const { router } = renderApp('/admin/services');
+
+    expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/admin/services');
+    expect(screen.queryByRole('heading', { name: 'Services' })).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  });
+
   it('lets users with the right role in', async () => {
     signInAs(customer);
     renderApp('/bookings');

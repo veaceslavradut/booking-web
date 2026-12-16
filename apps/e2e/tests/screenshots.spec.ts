@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { expect, signInAs, test, type Account } from './fixtures';
+import { choose, expect, signInAs, test, type Account } from './fixtures';
 
 // Captures the README screenshots: `npm run screenshots -w @booking-web/e2e`.
 
@@ -27,7 +27,7 @@ const SHOTS: Shot[] = [
     account: 'Customer',
     path: '/book?service=1&date=2026-12-16',
     prepare: async (page) => {
-      await page.getByRole('region', { name: 'Time' }).getByRole('radio').nth(2).check();
+      await choose(page.getByRole('region', { name: 'Time' }).getByRole('radio').nth(2));
       await expect(page.getByRole('button', { name: 'Confirm and pay' })).toBeVisible();
     },
     fullPage: true,

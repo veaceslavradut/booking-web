@@ -1,4 +1,4 @@
-import { expect, signInAs, test } from './fixtures';
+import { choose, expect, signInAs, test } from './fixtures';
 
 test('a customer books a haircut, pays and finds it in My bookings', async ({ page }) => {
   await signInAs(page, 'Customer');
@@ -7,10 +7,10 @@ test('a customer books a haircut, pays and finds it in My bookings', async ({ pa
     .getByRole('link', { name: 'Book', exact: true })
     .click();
 
-  await page.getByRole('radio', { name: /^Haircut/ }).check();
-  await page.getByRole('radio', { name: 'Any specialist' }).check();
-  await page.getByRole('radio', { name: 'Wed 16 Dec' }).check();
-  await page.getByRole('region', { name: 'Time' }).getByRole('radio').first().check();
+  await choose(page.getByRole('radio', { name: /^Haircut/ }));
+  await choose(page.getByRole('radio', { name: 'Any specialist' }));
+  await choose(page.getByRole('radio', { name: 'Wed 16 Dec' }));
+  await choose(page.getByRole('region', { name: 'Time' }).getByRole('radio').first());
 
   const summary = page.getByRole('complementary', { name: 'Your booking' });
   await expect(summary.getByText(/^Wed 16 Dec 2026, \d\d:\d\d–\d\d:\d\d$/)).toBeVisible();

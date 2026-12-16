@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Provider as UrqlProvider, type Client } from 'urql';
 import { createUrqlClient, type UrqlClientOptions } from '../../app/urqlClient';
 import { useToast } from '../../components/toast/toastContext';
@@ -46,7 +54,9 @@ export function AuthProvider({ children, createClient = createUrqlClient }: Auth
   const userRef = useRef<SessionUser | null>(null);
   const clientRef = useRef(client);
 
-  useEffect(() => {
+  // Layout effect: the refs match the committed state before any other code runs. A passive
+  // effect could lag behind the screen, and an expiry event in that gap would be ignored.
+  useLayoutEffect(() => {
     userRef.current = state.user;
     clientRef.current = client;
   }, [state.user, client]);

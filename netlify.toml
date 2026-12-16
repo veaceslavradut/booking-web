@@ -1,0 +1,38 @@
+# Live demo on Netlify: the SPA in demo mode (MSW answers GraphQL in the browser), no backend.
+# Node.js version comes from .nvmrc. See docs/deploy.md.
+[build]
+  command = "npm run build:demo"
+  publish = "apps/web/dist"
+
+# A missing hashed file (an old chunk after a redeploy) must be a 404, not the SPA shell: that
+# response would be cached as "immutable" under the chunk's URL.
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+
+# Client-side routes fall back to the SPA shell; real files (assets, mockServiceWorker.js) win.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/mockServiceWorker.js"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -1,0 +1,72 @@
+# booking-web: SPA (nginx) + GraphQL BFF. See docs/docker.md.
+#
+#   docker compose up --build                 # web + BFF, booking-api already running on the host
+#   docker compose -f compose.yaml -f compose.backend.yaml up --build
+#                                             # ... plus booking-api, PostgreSQL and Mailpit
+#   docker compose --profile demo up --build demo
+#                                             # demo-mode SPA only (mock data in the browser)
+name: booking-web
+
+# Shared by every service: no root capabilities, no privilege escalation, restart on failure.
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+
+services:
+  web:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_CURRENCY: ${VITE_CURRENCY:-EUR}
+    image: booking-web:local
+    environment:
+      BFF_URL: http://bff:4000
+      # Address range of a load balancer / TLS terminator in front of nginx, if any (see docs/docker.md).
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
+    depends_on:
+      bff:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${WEB_PORT:-3000}:8080'
+
+  bff:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/bff/Dockerfile
+    image: booking-bff:local
+    environment:
+      # Default: booking-api started on the host (its own compose publishes 127.0.0.1:8080).
+      BOOKING_API_BASE_URL: ${BOOKING_API_BASE_URL:-http://host.docker.internal:8080}
+      BFF_ALLOWED_ORIGINS: ${BFF_ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-3000}}
+      # Plain http on localhost. Must be true behind HTTPS, or the cookie also travels over http.
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      # nginx in the web container appends the client IP to X-Forwarded-For. Correct only while
+      # nginx is the edge, or TRUSTED_PROXY_CIDRS names the proxy in front of it.
+      TRUST_PROXY: 'true'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      GRAPHIQL: ${GRAPHIQL:-false}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    # Longer than the BFF's own 10 s forced-exit timeout.
+    stop_grace_period: 15s
+    # The BFF is reached through nginx; publish it only to try GraphiQL (GRAPHIQL=true), and only
+    # on 127.0.0.1: with TRUST_PROXY=true, direct callers could spoof their IP.
+    # ports:
+    #   - "127.0.0.1:4000:4000"
+
+  demo:
+    <<: *hardening
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_DEMO_MODE: 'true'
+        VITE_CURRENCY: ${VITE_CURRENCY:-EUR}
+    image: booking-web:demo
+    ports:
+      - '127.0.0.1:${DEMO_PORT:-3001}:8080'

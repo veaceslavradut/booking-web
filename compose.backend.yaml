@@ -1,0 +1,13 @@
+# Overlay: also start booking-api (with PostgreSQL and Mailpit) from its own compose file.
+#   docker compose -f compose.yaml -f compose.backend.yaml up --build
+# BOOKING_API_DIR points at the booking-api checkout (default: a sibling folder).
+include:
+  - path: ${BOOKING_API_DIR:-../booking-api}/compose.yaml
+
+services:
+  bff:
+    environment:
+      BOOKING_API_BASE_URL: http://app:8080
+    depends_on:
+      app:
+        condition: service_healthy

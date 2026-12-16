@@ -1,0 +1,60 @@
+# Rendered by the nginx image's entrypoint: ${VARS} that are set in the environment are
+# substituted at container start (BFF_URL, NGINX_LOCAL_RESOLVERS); nginx's own $variables stay.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+    # The container port (8080) differs from the published one; keep redirects relative.
+    absolute_redirect off;
+
+    # Resolve the BFF host per request, so nginx starts even when the BFF is absent (demo mode)
+    # or restarts with a new IP.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+
+    gzip on;
+    gzip_vary on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # BFF_URL is scheme://host:port with no path: with a variable in proxy_pass, a path would
+    # replace the request URI. GraphiQL does not work here (the CSP blocks its CDN scripts);
+    # publish the BFF's port 4000 to use it.
+    location = /graphql {
+        set $bff_url ${BFF_URL};
+        proxy_pass $bff_url;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+        client_max_body_size 1m;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Hashed file names: safe to cache forever.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # Demo mode's Service Worker must be revalidated, or browsers keep an old mock backend.
+    location = /mockServiceWorker.js {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache";
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # Client-side routes (/book, /my-bookings, ...) fall back to the SPA shell.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache";
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+}

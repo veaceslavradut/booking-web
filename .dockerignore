@@ -1,0 +1,22 @@
+# Build context is the repository root (npm workspaces). Send only what the images need.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report
+**/blob-report
+.git
+.github
+.husky
+.claude
+.vscode
+docs
+**/.env
+**/.env.*
+!**/.env.example
+**/*.local
+**/*.log
+Dockerfile*
+compose*.yaml
+Новая папка
